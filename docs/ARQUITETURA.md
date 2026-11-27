@@ -182,3 +182,14 @@ design de bosses e o fluxo para ataques especiais. As recomendações ali são d
 desbloqueios persistentes e novos formatos de fase ainda precisam de implementação explícita. Mantenha a entrada em
 `PlayerInput`, as regras em gameplay e os efeitos na apresentação; extraia sistemas pequenos conforme as mecânicas
 concretas forem adicionadas.
+
+## Travessia da Anatólia
+
+`LevelData.crossing` contém o `CrossingPlan` opcional, lido da propriedade Tiled `objective=crossing`.
+O contrato exige zero chefes para travessias e exatamente um para combate. O acesso a `GameWorld.boss()`
+exige uma fase de combate; HUD e progressão verificam o objetivo explicitamente.
+
+`AnatoliaCrossing` cuida de água, comida, calor, decisões e snapshot de checkpoint. `GameWorld` integra
+o consumo, a velocidade de transporte, dano ambiental com causa e a condição de saída. `InputMapper`
+consome escolhas 1/2; `PlayScreen` aplica a decisão e congela leitura/áudio; `CrossingHud` apresenta
+custos e perigos; `CrossingRenderer` usa as zonas do plano para desenhar marcos e clima.

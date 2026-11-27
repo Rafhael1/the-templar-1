@@ -32,6 +32,9 @@ public final class GameWorld {
     private final List<CombatEffect> effects = new ArrayList<>();
     private final List<CombatEffect> effectView = Collections.unmodifiableList(effects);
     private final Optional<CampDefense> campDefense;
+    private final Optional<AnatoliaCrossing> crossing;
+    private final Optional<Caravan> caravan;
+    private final Optional<SiegeOfAntioch> siege;
     private Player player;
     private Enemy boss;
     private final Bounds shrine, arenaEntrance;
@@ -78,6 +81,7 @@ public final class GameWorld {
         this.rules = Objects.requireNonNull(rules);
         this.level = Objects.requireNonNull(level);
         collectedBandages = new boolean[level.bandages().size()];
+        siege = level.siege().map(plan -> new SiegeOfAntioch(level));
         collision = new CollisionWorld(level);
         collision.setArenaClosed(arenaEntranceClosed());
         enemySystem = new EnemySystem(collision, oilPots);
@@ -86,7 +90,9 @@ public final class GameWorld {
         player = new Player(level.spawn(), rules);
         player.equip(abilities);
         populate();
-        campDefense = boss.kind() == LevelData.EnemyKind.MOUNTED_COMMANDER
+        crossing = level.crossing().map(AnatoliaCrossing::new);
+        caravan = crossing.map(c -> new Caravan(player, c.animals()));
+        campDefense = boss != null && boss.kind() == LevelData.EnemyKind.MOUNTED_COMMANDER
             ? Optional.of(new CampDefense(level.arena())) : Optional.empty();
     }
 
@@ -94,18 +100,20 @@ public final class GameWorld {
         enemies.clear();
         arrowPickups.clear();
         processedArcherDeaths.clear();
-        level.enemies().forEach(spawn -> enemies.add(new Enemy(spawn)));
-        boss = enemies.stream().filter(Enemy::boss).findFirst().orElseThrow();
+        siege.ifPresentOrElse(c -> c.populate(enemies),
+            () -> level.enemies().forEach(spawn -> enemies.add(new Enemy(spawn))));
+        boss = enemies.stream().filter(Enemy::boss).findFirst().orElse(null);
     }
 
     public void update(double dt, PlayerInput input) {
         if (!Double.isFinite(dt) || dt <= 0 || dt > 0.025)
             throw new IllegalArgumentException("Simulation step must be in (0, 0.025]");
         Objects.requireNonNull(input);
-        if (paused || state != State.PLAYING) return;
+        if (paused || state != State.PLAYING || decisionPending()) return;
         if (hitStop > 0) {
             pendingInput = mergeInput(pendingInput, input);
             hitStop = Math.max(0, hitStop - dt);
+            caravan.ifPresent(Caravan::hold);
             player.previousX = player.x;
             player.previousY = player.y;
             for (Enemy enemy : enemies) {
@@ -128,7 +136,9 @@ public final class GameWorld {
         }
         boolean locked = gateLocked();
         updatePlayerActions(input, dt);
-        movement.move(player, input, dt, collision, locked);
+        movement.move(player, input, dt, collision, locked, crossing.map(AnatoliaCrossing::movementScale).orElse(1.0));
+        crossing.ifPresent(c -> c.update(dt, player, events));
+        siege.ifPresent(c -> c.launchSortie(player, enemies, events));
         enterArena();
         for (Enemy enemy : enemies) {
             enemy.previousX = enemy.x;
@@ -170,8 +180,13 @@ public final class GameWorld {
             events.add(GameEvent.DEATH);
             return;
         }
+        caravan.ifPresent(group -> group.update(dt, player, crossing.orElseThrow().animals(), collision, gateLocked()));
         collectPickups();
+        siege.ifPresent(c -> c.recoverSupplies(player, events));
+        if (siege.filter(c -> c.agreement() == SiegeOfAntioch.Agreement.WATCH).isPresent()
+            && locked && !gateLocked()) events.add(GameEvent.GATES_OPEN);
         if (!gateLocked() && level.exit().overlaps(player.bounds())) {
+            crossing.ifPresent(AnatoliaCrossing::treatWoundedAtShelter);
             state = State.WON;
             events.add(GameEvent.VICTORY);
         }
@@ -236,7 +251,7 @@ public final class GameWorld {
         player.blocking = false;
         player.attack.update(dt);
         movement.prepare(player, PlayerInput.NONE, dt, events);
-        movement.move(player, PlayerInput.NONE, dt, collision, gateLocked());
+        movement.move(player, PlayerInput.NONE, dt, collision, gateLocked(), 1);
         if (player.health <= 0) {
             effects.clear();
             state = State.DEAD;
@@ -280,6 +295,7 @@ public final class GameWorld {
             if (!checkpoint) {
                 checkpoint = true;
                 player.health = player.maxHealth();
+                crossing.ifPresent(AnatoliaCrossing::saveCheckpoint);
                 events.add(GameEvent.CHECKPOINT);
             }
         }
@@ -297,8 +313,12 @@ public final class GameWorld {
                 : enemy.state() == Enemy.State.ATTACK ? GameEvent.MACE_SWING
                 : previous == Enemy.State.ATTACK && enemy.state() == Enemy.State.RECOVER && enemy.grounded
                 ? GameEvent.MACE_IMPACT : null;
-            case SPEARMAN -> enemy.state() == Enemy.State.WINDUP ? GameEvent.SPEAR_DRAW
-                : enemy.state() == Enemy.State.ATTACK ? GameEvent.SPEAR_THRUST : null;
+            case SPEARMAN -> switch (enemy.state()) {
+                case SPEAR_THROW, WINDUP -> GameEvent.SPEAR_DRAW;
+                case SPEAR_REARM -> GameEvent.SPEAR_THROW;
+                case ATTACK -> GameEvent.SPEAR_THRUST;
+                default -> null;
+            };
             case OIL_THROWER -> enemy.state() == Enemy.State.WINDUP ? GameEvent.OIL_PRIME
                 : enemy.state() == Enemy.State.ATTACK ? GameEvent.OIL_THROW : null;
             case HARBOR_CAPTAIN -> enemy.state() == Enemy.State.SHOT_WINDUP ? GameEvent.CAPTAIN_DRAW
@@ -322,7 +342,7 @@ public final class GameWorld {
     }
 
     private void enterArena() {
-        if (arenaEntered || briefingsPending() || boss.health <= 0 || player.x < level.arena().x()
+        if (boss == null || arenaEntered || briefingsPending() || boss.health <= 0 || player.x < level.arena().x()
                 || player.x >= level.arena().right()) return;
         arenaEntered = true;
         collision.setArenaClosed(true);
@@ -359,6 +379,8 @@ public final class GameWorld {
     }
 
     public boolean arenaEntranceClosed() {
+        if (siege.isPresent()) return siege.orElseThrow().agreement() == null;
+        if (level.crossing().isPresent()) return false;
         return briefingsPending() || arenaLocked();
     }
 
@@ -370,7 +392,51 @@ public final class GameWorld {
         return campDefense;
     }
 
+    public Optional<AnatoliaCrossing> crossing() {
+        return crossing;
+    }
+
+    public Optional<Caravan> caravan() {
+        return caravan;
+    }
+
+    public Optional<SiegeOfAntioch> siege() {
+        return siege;
+    }
+
+    public boolean decisionPending() {
+        return crossing.filter(c -> c.pendingDecision() != null).isPresent()
+            || siege.filter(SiegeOfAntioch::negotiating).isPresent();
+    }
+
+    public boolean negotiateSiege() {
+        return state == State.PLAYING && !paused && siege.orElseThrow().beginNegotiation(player);
+    }
+
+    public void leaveSiegeNegotiation() {
+        siege.orElseThrow().leaveNegotiation();
+    }
+
+    public void chooseDecision(int option) {
+        if (paused || state != State.PLAYING) throw new IllegalStateException("Decision requires active play");
+        if (siege.isPresent()) {
+            siege.orElseThrow().choose(option, enemies, events);
+            collision.setArenaClosed(arenaEntranceClosed());
+        } else {
+            chooseCrossing(option);
+        }
+    }
+
+    public void chooseCrossing(int option) {
+        if (paused || state != State.PLAYING) throw new IllegalStateException("Decision requires active play");
+        var expedition = crossing.orElseThrow();
+        boolean movingToTrail = expedition.pendingDecision() == AnatoliaCrossing.Decision.ROUTE && option == 1;
+        expedition.choose(option, player);
+        if (movingToTrail) caravan.orElseThrow().reset(player, expedition.animals());
+    }
+
     public Enemy boss() {
+        if (boss == null) throw new IllegalStateException("This objective has no combat boss");
         return boss;
     }
     public boolean bossDefeated() { return bossDefeated; }
@@ -386,6 +452,8 @@ public final class GameWorld {
         touchingShrine = checkpoint;
         populate();
         campDefense.ifPresent(CampDefense::reset);
+        crossing.ifPresent(AnatoliaCrossing::respawn);
+        caravan.ifPresent(group -> group.reset(player, crossing.orElseThrow().animals()));
         arenaEntered = false;
         bossDefeated = false;
         bossReleaseElapsed = 0;
@@ -407,6 +475,8 @@ public final class GameWorld {
     }
 
     public boolean gateLocked() {
+        if (siege.isPresent()) return !siege.orElseThrow().passageOpen();
+        if (level.crossing().isPresent()) return !crossing.orElseThrow().decisionsComplete();
         return !bossDefeated || bossReleaseElapsed < BossRelease.OPEN_END;
     }
 

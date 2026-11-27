@@ -215,4 +215,63 @@
         <decoration kind="PENNANT" x="7408" y="64"/>
         <decoration kind="FLAG" x="8576" y="64" color="8e4539"/>
     </level>
+    <level id="anatolia" map="levels/anatolia/maps/anatolia.tmx" blendWidth="384"
+           chapter="level.anatolia.chapter" title="level.anatolia.title" story="level.anatolia.story"
+           travelObjective="level.anatolia.travel" arenaNotice="level.anatolia.shelter"
+           bossObjective="level.anatolia.storm" bossName="level.anatolia.storm"
+           exitObjective="level.anatolia.exit" completionTitle="level.anatolia.complete"
+           completionText="level.anatolia.victory">
+        <interior daylight="true" exterior="levels/anatolia/shelter/exterior.png"
+                  background="levels/anatolia/shelter/interior.png" foreground="levels/anatolia/shelter/foreground.png"
+                  door="levels/anatolia/shelter/door.png" doorFrame="levels/anatolia/shelter/door-frame.png"/>
+        <region start="0" texture="levels/anatolia/scenery/trail.png" announcement="level.anatolia.chapter"/>
+        <region start="3072" texture="levels/anatolia/scenery/plateau.png" announcement="level.anatolia.plateau"/>
+        <region start="5632" texture="levels/anatolia/scenery/caravan.png" announcement="level.anatolia.caravan"/>
+        <region start="8064" texture="levels/anatolia/scenery/storm.png" announcement="level.anatolia.storm"/>
+        <decoration kind="WAGON" x="152" y="64"/>
+        <decoration kind="SIGN" x="1664" y="64"/>
+        <decoration kind="DEAD_TREE" x="2832" y="64"/>
+        <decoration kind="CRATES" x="4240" y="64"/>
+        <decoration kind="WAGON" x="6080" y="64"/>
+        <decoration kind="GRAVES" x="6480" y="64"/>
+        <decoration kind="PENNANT" x="7520" y="64"/>
+        <decoration kind="DEAD_TREE" x="8216" y="64"/>
+        <decoration kind="FLAG" x="10048" y="64" color="5c8170"/>
+    </level>
+    <level id="antioch" map="levels/antioch/maps/antioch.tmx" blendWidth="384"
+           chapter="level.antioch.chapter" title="level.antioch.title" story="level.antioch.story"
+           travelObjective="level.antioch.travel" arenaNotice="level.antioch.arena"
+           bossObjective="level.antioch.fight" bossName="level.antioch.boss"
+           exitObjective="level.antioch.exit" completionTitle="level.antioch.complete"
+           completionText="level.antioch.victory">
+        <interior daylight="true" exterior="levels/antioch/tower/exterior.png"
+                  background="levels/antioch/tower/interior.png" foreground="levels/antioch/tower/foreground.png"
+                  door="levels/antioch/tower/door.png" doorFrame="levels/antioch/tower/door-frame.png">
+            <light x="230" y="179"/>
+            <light x="480" y="179"/>
+            <light x="730" y="179"/>
+        </interior>
+        <region start="0" texture="levels/antioch/scenery/camp.png" announcement="level.antioch.chapter"/>
+        <region start="2528" texture="levels/antioch/scenery/convoy.png" announcement="level.antioch.ravine"/>
+        <region start="5248" texture="levels/antioch/scenery/trenches.png" announcement="level.antioch.earthworks"/>
+        <region start="7584" texture="levels/antioch/scenery/wall.png" announcement="level.antioch.wall"/>
+        <decoration kind="WAGON" x="224" y="64"/>
+        <decoration kind="FLAG" x="388" y="64" color="8e5358"/>
+        <decoration kind="BRAZIER" x="542" y="64"/>
+        <decoration kind="PENNANT" x="1672" y="64"/>
+        <decoration kind="WAGON" x="2576" y="64"/>
+        <decoration kind="DEAD_TREE" x="2736" y="64"/>
+        <decoration kind="CRATES" x="3504" y="96"/>
+        <decoration kind="GRAVES" x="4368" y="64"/>
+        <decoration kind="FLAG" x="5104" y="64" color="8e5358"/>
+        <decoration kind="TORCH" x="5512" y="128"/>
+        <decoration kind="WAGON" x="5664" y="64"/>
+        <decoration kind="BRAZIER" x="6504" y="64"/>
+        <decoration kind="CRATES" x="6776" y="64"/>
+        <decoration kind="PENNANT" x="7496" y="96"/>
+        <decoration kind="WAGON" x="7784" y="64"/>
+        <decoration kind="BRAZIER" x="8464" y="64"/>
+        <decoration kind="FLAG" x="8872" y="64" color="735772"/>
+        <decoration kind="TORCH" x="9280" y="64"/>
+    </level>
 </campaign>

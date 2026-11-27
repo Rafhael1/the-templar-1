@@ -98,6 +98,7 @@ public final class GameAssets implements Disposable {
         }
         for (String name : ENEMY_SOUNDS) manager.load("audio/" + name + ".wav", Sound.class);
         manager.load("audio/ambience.wav", Music.class);
+        manager.load("audio/siege-ambience.wav", Music.class);
         manager.load("audio/menu-chant.wav", Music.class);
         manager.load("audio/boss-chant.wav", Music.class);
         manager.load("audio/victory-chant.wav", Music.class);
@@ -152,6 +153,10 @@ public final class GameAssets implements Disposable {
 
     public Sound sound(String name) {
         return manager.get("audio/" + name + ".wav", Sound.class);
+    }
+
+    public Music siegeAmbience() {
+        return manager.get("audio/siege-ambience.wav", Music.class);
     }
 
     public Music ambience() {

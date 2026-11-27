@@ -1,7 +1,7 @@
 # O Templário
 
 Jogo simples de ação e plataforma 2D em **Java 21 + libGDX**, com um cavaleiro templário como protagonista. O protótipo
-tem duas fases, arte própria e ambientação fictícia nas Cruzadas. A versão de build está em `gameVersion`, no
+tem cinco fases, arte própria e ambientação fictícia nas Cruzadas. A versão de build está em `gameVersion`, no
 `gradle.properties`. A infraestrutura de campanha permite registrar novas fases sem duplicar as regras do jogo.
 
 ## Jogar no Mac deste computador
@@ -29,6 +29,7 @@ aplicativo, mas o indicador de Game Mode ainda não foi confirmado.
 | Shift ou K                       | Esquiva                                                            |
 | Q / E                            | Usar especiais equipados                                           |
 | F                                | Abrir ou fechar uma conversa histórica                             |
+| 1 / 2                            | Escolher rota, água ou carga na travessia da Anatólia              |
 | Esc                              | Pausar / continuar                                                 |
 | M                                | Ativar / desativar som                                             |
 | R ou Enter após morrer           | Retornar ao início ou ao santuário                                 |
@@ -36,7 +37,7 @@ aplicativo, mas o indicador de Game Mode ainda não foi confirmado.
 O menu inicial oferece **Nova jornada**, **Instruções**, **Opções** (som, resolução Full HD/720p, idioma PT/EN e tela
 cheia) e **Sair**. Navegue com W/S ou cima/baixo e confirme com Enter; Esc volta das instruções e opções. Os controles
 ficam na página de instruções. Durante a partida, o HUD mostra três corações por padrão, escudo, recarga da esquiva e
-contagem de bandagens; não há barra inferior.
+contagem de bandagens. Na Anatólia, o painel inferior mostra água, comida, calor e transporte da caravana.
 
 Cada golpe exige um novo pressionamento. Nos últimos 0,12 segundo da recuperação, pressionar espada prepara um único
 golpe seguinte, preservando a direção solicitada. A esquiva pode cancelar os últimos 0,10 segundo da recuperação e
@@ -294,10 +295,11 @@ A fase representa uma marcha condensada por acampamento, Anatólia, Antioquia e 
 cenário próprio, com nuvens, bandeiras ao vento, suprimentos e fumaça. Há arqueiros em plataformas e treze conjuntos de
 bandagens; eles só são consumidos quando falta vida. O santuário fica em x=4480, no centro do percurso.
 
-Três trilhas originais de inspiração gregoriana compartilham um motivo em ré dórico, com coro masculino sintetizado sem
+As primeiras trilhas de inspiração gregoriana compartilham um motivo em ré dórico, com coro masculino sintetizado sem
 palavras, cordas dedilhadas e sinos. **Votum — O Juramento** (`menu-chant.wav`, 80 s, 72 BPM) acompanha o menu e a
 abertura; **Via Peregrinorum — Caminho dos Peregrinos** (`ambience.wav`, 120 s, 64 BPM) deixa espaço para os efeitos
-durante a exploração; **Custos Portae — O Guardião do Portão** (`boss-chant.wav`, 103 s, 112 BPM) acrescenta ostinato e
+durante a exploração nas fases 1 a 5; **Custos Portae — O Guardião do Portão** (`boss-chant.wav`, 103 s, 112 BPM)
+acrescenta ostinato e
 tambores na arena. As faixas são estéreo, com caudas de reverberação circulares para repetição contínua. Entrada na
 arena e derrota do chefe trocam a música mesmo com mute ativo; morte dá prioridade ao réquiem e respawn retorna à
 exploração. Pausa e mute controlam a faixa selecionada. Menu e abertura pausam o áudio ao perder foco; a tecla M também
@@ -306,8 +308,10 @@ funciona na abertura.
 Ao derrotar o guardião da capela, **Victoria — A Vitória** (`victory-chant.wav`, 21,8 s, 88 BPM) substitui a música de
 combate. O tema em ré maior combina coro, sinos e cordas e continua em loop durante a saída da capela e a tela de
 vitória, respeitando pausa e mute. A próxima fase retoma a exploração.
+A partir da fase 6, **Vigilia — A Vigília** (`siege-ambience.wav`, 98,46 s, 78 BPM) acompanha a exploração com
+cordas dedilhadas, coro grave, um tambor discreto e sinos.
 
-`python3 tools/generate_music.py` reproduz somente as quatro trilhas, com NumPy instalado conforme
+`python3 tools/generate_music.py` reproduz as cinco trilhas, com NumPy instalado conforme
 `tools/requirements.txt`. São timbres sintetizados, sem gravações de cantores ou samples externos.
 `tools/generate_atmosphere.py` reproduz somente os cenários; `tools/generate_intro.py` regenera somente as camadas e os
 atlas animados da abertura, sem regravar o mapa, o áudio ou os outros sprites.
@@ -429,7 +433,9 @@ Inimigos comuns desistem após 12 segundos de perseguição, dois segundos sem d
 
 Os testes verificam saltos dos dois lados, sequência de plataformas, plataformas de um tile, abandono de alvos inalcançáveis, perseguição além do antigo limite e patrulha segura. O smoke test captura a subida de uma sentinela até o templário em `27-platform-pursuit-*.png` e percorre a fase redistribuída até a vitória.
 
-Lanceiros têm três pontos de vida e uma estocada horizontal de 104 pixels à altura da cintura: preparação de 0,60
+Lanceiros arremessam uma lança logo ao avistar o jogador. Após o arremesso, empunham outra e avançam.
+A lança arremessada pode ser bloqueada com o escudo. Lanceiros têm três pontos de vida e uma estocada horizontal
+de 104 pixels à altura da cintura: preparação de 0,60
 segundo, janela ativa de 0,14 segundo e recuperação de 0,90 segundo. A direção permanece fixa durante o golpe. O escudo
 bloqueia a estocada; aparar interrompe o lanceiro, e saltar sobre a arma permite um golpe aéreo para baixo. O primeiro
 aparece sozinho no trecho plano após o santuário (x=4640); o segundo fica no terraço depois do santuário, perto de uma
@@ -495,3 +501,29 @@ derrota do comandante encerra a defesa e libera a saída, mesmo antes dos refor�
 
 Os checkpoints recarregam Golpe Dourado e Arco ao chegar, reentrar após sair e renascer no santuário. Na arena de
 Dorileia, um único comandante concentra os disparos montados e as investidas; não há cavaleiro auxiliar atacando.
+
+## Fase 5 - A travessia da Anatólia
+
+Após Dorileia, a jornada segue por 11.648 pixels de planalto, com duas rotas físicas, cisternas,
+caravana e um trecho final de tempestade de areia. Três decisões pausam a marcha e mostram custos antes da
+confirmação por clique ou **1/2**: rota alta ou leito seco, batedores para buscar água ou conservação de rações,
+e prioridade aos feridos ou aos equipamentos após a perda de dois animais.
+
+Os toldos verdes reduzem o calor; cisternas azuis repõem água enquanto você permanece junto delas.
+Água e comida diminuem com o tempo de simulação. Calor 100 ou um suprimento esgotado gera aviso com
+contagem de cinco segundos antes de cada coração perdido, com causa indicada na HUD e na morte.
+Decisões, conversas e pausa não consomem recursos. O acampamento antes da tempestade restaura vida,
+especiais e temperatura, repõe parte da água e das rações e salva as escolhas e a carga para o retorno após morrer.
+
+A tempestade tem patrulhas e pode obrigar a evacuar feridos quando a caravana sofre dano ambiental.
+O resultado mostra quem chegou, os equipamentos entregues e os suprimentos restantes.
+Consulte [o documento da fase](docs/narrativa/05-a-travessia-da-anatolia.md).
+
+## Fase 6 - O cerco de Antioquia
+
+Recupere víveres em depósitos guardados e resista à surtida na estrada da muralha.
+Dois depósitos bastam para negociar o acesso à torre. O terceiro impede a
+deserção dos últimos dois soldados sem rações. A negociação permite entregar
+uma caixa para que a guarda se retire ou guardar a reserva e abrir caminho
+derrotando a guarnição. A vitória mostra as consequências do acordo e das
+capturas. Consulte [o documento da fase](docs/narrativa/06-o-cerco-de-antioquia.md).

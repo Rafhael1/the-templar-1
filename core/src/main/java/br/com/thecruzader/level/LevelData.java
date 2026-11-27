@@ -13,7 +13,8 @@ public record LevelData(
         Bounds exit,
         Bounds arena,
         List<Bounds> solids,
-        List<Spawn> enemies) {
+        List<Spawn> enemies,
+        java.util.Optional<LevelObjective> objective) {
     public static final double PLAYER_WIDTH = 28, PLAYER_HEIGHT = 52;
     public record Point(double x, double y) {
         public Point { requireFinitePoint(x, y); }
@@ -35,6 +36,14 @@ public record LevelData(
 
     public record Spawn(double x, double y, EnemyKind kind) {
         public Spawn { Objects.requireNonNull(kind); requireFinitePoint(x, y); }
+    }
+
+    public java.util.Optional<CrossingPlan> crossing() {
+        return objective.filter(CrossingPlan.class::isInstance).map(CrossingPlan.class::cast);
+    }
+
+    public java.util.Optional<SiegePlan> siege() {
+        return objective.filter(SiegePlan.class::isInstance).map(SiegePlan.class::cast);
     }
 
     public boolean insideArena(double x) { return x >= arena.x() && x < gate.right(); }
@@ -63,7 +72,9 @@ public record LevelData(
         enemies = List.copyOf(enemies);
         if (solids.isEmpty())
             throw new IllegalArgumentException("Level requires collision geometry");
-        if (enemies.stream().filter(enemy -> enemy.kind().boss).count() != 1)
-            throw new IllegalArgumentException("Level requires exactly one boss");
+        Objects.requireNonNull(objective);
+        long bosses = enemies.stream().filter(enemy -> enemy.kind().boss).count();
+        if (bosses != (objective.isPresent() ? 0 : 1))
+            throw new IllegalArgumentException("Combat requires one boss; alternate objectives require none");
     }
 }

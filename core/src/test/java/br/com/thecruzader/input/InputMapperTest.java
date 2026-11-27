@@ -25,6 +25,23 @@ class InputMapperTest {
     }
 
     @Test
+    void crossingChoicesAreConsumedOnceAndClearedOnFocusLoss() {
+        InputMapper input = new InputMapper();
+        input.keyDown(Input.Keys.NUM_1);
+        input.keyUp(Input.Keys.NUM_1);
+        assertEquals(1, input.takeChoice());
+        assertEquals(0, input.takeChoice());
+        input.keyDown(Input.Keys.NUMPAD_2);
+        assertEquals(2, input.takeChoice());
+        input.keyDown(Input.Keys.NUMPAD_2);
+        assertEquals(0, input.takeChoice());
+        input.keyUp(Input.Keys.NUMPAD_2);
+        input.keyDown(Input.Keys.NUMPAD_2);
+        input.clear();
+        assertEquals(0, input.takeChoice());
+    }
+
+    @Test
     void tapBetweenStepsIsNotLost() {
         InputMapper input = new InputMapper();
         input.keyDown(Input.Keys.J);

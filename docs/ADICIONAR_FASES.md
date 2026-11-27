@@ -167,3 +167,18 @@ imediatamente, mesmo antes dos reforços. Consulte
 
 O atributo obrigatório `daylight` de `<interior>` mantém arenas abertas sob luz diurna (`true`) ou aplica a
 iluminação interna compartilhada (`false`). Dorileia usa `true`; as demais fases preservam `false`.
+
+### Objetivo de travessia
+
+O TMX de Anatólia declara a propriedade Tiled `objective=crossing` em `<properties>` na raiz. Mapas de combate omitem
+essa propriedade (`combat`) e exigem exatamente um chefe. Travessias exigem zero chefes e usam `CrossingPlan`:
+
+- Três pontos `decision`, ordenados em X: rota, água e carga, antes do checkpoint.
+- Retângulos `water` para cisternas e `shade` para sombra, nas mesmas coordenadas dos marcos visuais.
+- Um retângulo `storm`, depois do checkpoint e terminando antes do abrigo (área `arena`).
+
+`AnatoliaCrossing` mantém suprimentos, escolhas, temperatura, temporizador de dano e snapshot do
+checkpoint; `GameWorld` integra essa simulação e impede saltar decisões para vencer. `CrossingHud`
+mostra custos e perigos; `CrossingRenderer` desenha os marcos a partir dos mesmos limites. Não há
+chefe oculto, barra de chefe ou liberação angelical nessa modalidade. O abrigo continua usando as
+texturas explícitas de `interior`. Gere os assets com `tools/generate_anatolia.py` (Pillow).

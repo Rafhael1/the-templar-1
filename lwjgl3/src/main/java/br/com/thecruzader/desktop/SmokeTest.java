@@ -431,9 +431,115 @@ final class SmokeTest extends ApplicationAdapter {
         capture("50-dorylaeum-victory.png");
         tap(Input.Keys.ENTER);
         play.render(0);
+        if (!game.journey().currentLevel().id().equals("anatolia"))
+            throw new IllegalStateException("Anatolia must follow Dorileia");
+        checkAnatolia();
+        System.out.println("DORYLAEUM_SMOKE_PASS: full road, briefing, formation, moving volley, charge, relief and victory");
+    }
+
+    private void checkAnatolia() {
+        var play = (PlayScreen) game.getScreen();
+        var world = play.world();
+        var crossing = world.crossing().orElseThrow();
+        boolean storm = false, shelter = false;
+        int choices = 0;
+        for (int tick = 0; tick < 180 * 120 && world.state() == GameWorld.State.PLAYING; tick++) {
+            if (crossing.pendingDecision() != null) {
+                play.render(0);
+                capture("51-anatolia-choice-" + crossing.pendingDecision().name().toLowerCase() + ".png");
+                var before = crossing.snapshot();
+                for (int wait = 0; wait < 4; wait++) play.render(.1f);
+                if (!before.equals(crossing.snapshot())) throw new IllegalStateException("Choice consumed supplies");
+                tap(Input.Keys.NUM_1);
+                play.render(0);
+                choices++;
+            }
+            world.update(GameWorld.STEP, routeInput(world));
+            if (!storm && crossing.storm(world.player()) && world.player().x() > 9100) {
+                play.render(0);
+                capture("52-anatolia-sandstorm.png");
+                storm = true;
+            }
+            if (!shelter && world.insideArena() && world.player().x() > 10480) {
+                for (int fade = 0; fade < 10; fade++) play.render(.05f);
+                capture("53-anatolia-shelter.png");
+                shelter = true;
+            }
+        }
+        if (world.state() != GameWorld.State.WON || choices != 3 || !storm || !shelter || !world.checkpoint()
+            || crossing.wounded() != 6 || crossing.equipment() != 2)
+            throw new IllegalStateException("Anatolia failed: x=" + world.player().x() + ", y=" + world.player().y()
+                + ", hearts=" + world.player().health() + ", choices=" + choices + ", supplies=" + crossing.snapshot());
+        play.render(0);
+        capture("54-anatolia-victory.png");
+        tap(Input.Keys.ENTER);
+        play.render(0);
+        if (!game.journey().currentLevel().id().equals("antioch"))
+            throw new IllegalStateException("Antioch must follow Anatolia");
+        checkAntioch((PlayScreen) game.getScreen(), false);
+        tap(Input.Keys.ENTER);
+        game.getScreen().render(0);
         if (!game.journey().currentLevel().id().equals("exiles-road"))
-            throw new IllegalStateException("Final Dorileia victory did not restart the campaign");
-        System.out.println("DORYLAEUM_SMOKE_PASS: full road, briefing, formation, moving volley, charge, relief, victory and restart");
+            throw new IllegalStateException("Antioch final victory did not restart the campaign");
+        System.out.println("ANATOLIA_SMOKE_PASS: full march, three keyboard choices, paused resources, high route, caravan, checkpoint, storm, shelter and victory");
+    }
+
+    private void checkAntioch(PlayScreen play, boolean guarded) {
+        var world = play.world();
+        var siege = world.siege().orElseThrow();
+        boolean sawSortie = false, sawTower = false;
+        play.render(0);
+        if (!guarded) capture("57-antioch-camp.png");
+        for (int tick = 0; tick < 140 * 120 && world.state() == GameWorld.State.PLAYING; tick++) {
+            if (!sawSortie && world.player().x() > 6700 && world.player().x() < 7250) {
+                play.render(0);
+                if (!guarded) capture("58-antioch-sortie.png");
+                sawSortie = true;
+            }
+            if (siege.nearDefender(world.player()) && siege.agreement() == null) {
+                tap(Input.Keys.F);
+                play.render(0);
+                if (!siege.negotiating())
+                    throw new IllegalStateException("Defender refused " + siege.recovered() + " depots");
+                tap(Input.Keys.F);
+                play.render(0);
+                if (siege.negotiating() || siege.agreement() != null)
+                    throw new IllegalStateException("Could not leave negotiation");
+                tap(Input.Keys.F);
+                play.render(0);
+                if (!siege.negotiating()) throw new IllegalStateException("Could not restart negotiation");
+                double time = world.time();
+                for (int wait = 0; wait < 3; wait++) play.render(.05f);
+                if (time != world.time()) throw new IllegalStateException("Negotiation did not stop the simulation");
+                if (guarded) {
+                    var processor = Gdx.input.getInputProcessor();
+                    int x = Gdx.graphics.getWidth() * 2 / 3;
+                    int y = Gdx.graphics.getHeight() * 57 / 100;
+                    processor.touchDown(x, y, 0, Input.Buttons.LEFT);
+                    processor.touchUp(x, y, 0, Input.Buttons.LEFT);
+                } else {
+                    capture("59-antioch-negotiation.png");
+                    tap(Input.Keys.NUM_1);
+                }
+                play.render(0);
+                if (siege.negotiating() || siege.guardsLeft() != (guarded ? 2 : 0))
+                    throw new IllegalStateException("Agreement did not create the expected tower encounter");
+            }
+            if (!sawTower && world.insideArena() && world.player().x() > world.level().arena().x() + 24) {
+                for (int fade = 0; fade < 10; fade++) play.render(.05f);
+                if (guarded) capture("60-antioch-garrison.png");
+                sawTower = true;
+            }
+            world.update(GameWorld.STEP, routeInput(world));
+        }
+        if (world.state() != GameWorld.State.WON || !world.checkpoint() || !sawSortie || !sawTower
+            || siege.reserves() != siege.recovered() - (guarded ? 0 : 1))
+            throw new IllegalStateException("Antioch failed: x=" + world.player().x()
+                + ", hearts=" + world.player().health() + ", depots=" + siege.recovered()
+                + ", soldiers=" + siege.remaining() + ", guards=" + siege.guardsLeft());
+        play.render(0);
+        capture(guarded ? "62-antioch-watch-victory.png" : "61-antioch-rations-victory.png");
+        System.out.println("ANTIOCH_SMOKE_PASS: " + siege.agreement() + ", live siege route, reserves and deserters");
     }
 
     private PlayerInput campInput(GameWorld world) {
@@ -464,6 +570,45 @@ final class SmokeTest extends ApplicationAdapter {
         if (attack) direction = bossCenter >= p.x() ? 1 : -1;
         int special = attack && p.specialCharges(0) > 0 ? 0 : -1;
         return new PlayerInput(direction, jump, attack && special < 0, false, !p.grounded(), block, special);
+    }
+
+    private void checkAlternateCrossing(PlayScreen play) {
+        var world = play.world();
+        var crossing = world.crossing().orElseThrow();
+        int choices = 0;
+        boolean lowerRoute = false;
+        for (int tick = 0; tick < 180 * 120 && world.state() == GameWorld.State.PLAYING; tick++) {
+            if (crossing.pendingDecision() != null) {
+                if (choices == 0) {
+                    play.render(0);
+                    // Click the center of the right-hand card through the real desktop input processor.
+                    int x = Gdx.graphics.getWidth() * 2 / 3;
+                    int y = Gdx.graphics.getHeight() * 57 / 100;
+                    var processor = Gdx.input.getInputProcessor();
+                    processor.touchDown(x, y, 0, Input.Buttons.LEFT);
+                    processor.touchUp(x, y, 0, Input.Buttons.LEFT);
+                } else {
+                    tap(Input.Keys.NUM_2);
+                }
+                play.render(0);
+                if (crossing.pendingDecision() != null)
+                    throw new IllegalStateException("Alternate crossing choice was not applied");
+                choices++;
+            }
+            world.update(GameWorld.STEP, routeInput(world));
+            if (!lowerRoute && world.player().x() > 2200 && world.player().x() < 3000 && world.player().y() == 64) {
+                play.render(0);
+                capture("55-anatolia-lower-route.png");
+                lowerRoute = true;
+            }
+        }
+        if (world.state() != GameWorld.State.WON || choices != 3 || !lowerRoute
+            || crossing.wounded() != 2 || crossing.equipment() != 6)
+            throw new IllegalStateException("Alternate crossing failed: x=" + world.player().x()
+                + ", hearts=" + world.player().health() + ", choices=" + choices);
+        play.render(0);
+        capture("56-anatolia-cargo-victory.png");
+        System.out.println("ANATOLIA_ALTERNATE_SMOKE_PASS: dry riverbed, conserved rations, equipment priority and live combat through victory");
     }
 
     private void checkDevelopmentSelector() {
@@ -508,6 +653,23 @@ final class SmokeTest extends ApplicationAdapter {
                 throw new IllegalStateException("Dev selector did not load Dorileia with its defense encounter");
             tap(Input.Keys.F2);
             dev.render();
+            for (int option = 0; option < 4; option++) tap(Input.Keys.DOWN);
+            tap(Input.Keys.ENTER);
+            dev.getScreen().render(0);
+            if (!(dev.getScreen() instanceof PlayScreen anatolia) || !dev.journey().currentLevel().id().equals("anatolia")
+                || anatolia.world().crossing().isEmpty())
+                throw new IllegalStateException("Dev selector did not offer the Anatolian crossing");
+            checkAlternateCrossing(anatolia);
+            tap(Input.Keys.F2);
+            dev.render();
+            for (int option = 0; option < 5; option++) tap(Input.Keys.DOWN);
+            tap(Input.Keys.ENTER);
+            dev.getScreen().render(0);
+            if (!(dev.getScreen() instanceof PlayScreen antioch) || !dev.journey().currentLevel().id().equals("antioch"))
+                throw new IllegalStateException("Dev selector did not offer Antioch");
+            checkAntioch(antioch, true);
+            tap(Input.Keys.F2);
+            dev.render();
             tap(Input.Keys.ENTER);
             dev.getScreen().render(0);
             if (!(dev.getScreen() instanceof PlayScreen) || !dev.journey().currentLevel().id().equals("exiles-road"))
@@ -536,7 +698,7 @@ final class SmokeTest extends ApplicationAdapter {
             level.width(), level.height(), new br.com.thecruzader.level.LevelData.Point(520, 160),
             level.checkpoint(), level.bandages(), level.gate(), level.exit(), level.arena(), level.solids(),
             java.util.List.of(new br.com.thecruzader.level.LevelData.Spawn(300, 64,
-                br.com.thecruzader.level.LevelData.EnemyKind.SENTINEL), guardian)));
+                br.com.thecruzader.level.LevelData.EnemyKind.SENTINEL), guardian), java.util.Optional.empty()));
         var hud = new br.com.thecruzader.presentation.Hud(assets, resources.definition(), false, world.player());
         try {
             renderer.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -923,7 +1085,7 @@ final class SmokeTest extends ApplicationAdapter {
                     throw new IllegalStateException("Templar death poses and light did not animate");
                 captureIntroFrame("death-frames/death-" + String.format(java.util.Locale.ROOT, "%02d", phase) + ".png");
             }
-            deathAudio.endDeath();
+            deathAudio.startLevel(1);
             if (assets.requiem().isPlaying() || !assets.ambience().isPlaying())
                 throw new IllegalStateException("Respawn audio did not return to ambience");
             deathAudio.setPaused(true);
@@ -993,7 +1155,7 @@ final class SmokeTest extends ApplicationAdapter {
             java.util.List<br.com.thecruzader.level.LevelData.Spawn> enemies) {
         return new br.com.thecruzader.gameplay.GameWorld(new br.com.thecruzader.level.LevelData(
                 level.width(), level.height(), new br.com.thecruzader.level.LevelData.Point(spawnX, 64),
-                level.checkpoint(), level.bandages(), level.gate(), level.exit(), level.arena(), level.solids(), enemies));
+            level.checkpoint(), level.bandages(), level.gate(), level.exit(), level.arena(), level.solids(), enemies, java.util.Optional.empty()));
     }
 
     private void checkAnchoredGroundDetails(br.com.thecruzader.presentation.WorldRenderer renderer,
@@ -1044,7 +1206,7 @@ final class SmokeTest extends ApplicationAdapter {
                 level.width(), level.height(),
                 new br.com.thecruzader.level.LevelData.Point(viewpoints[i][0], viewpoints[i][1]),
                 level.checkpoint(), level.bandages(), level.gate(), level.exit(), level.arena(),
-                level.solids(), level.enemies()));
+                level.solids(), level.enemies(), java.util.Optional.empty()));
             for (int settle = 0; settle < 10; settle++) renderer.render(world, .1f, 1);
             captureIntroFrame(names[i] + ".png");
         }
@@ -1131,7 +1293,7 @@ final class SmokeTest extends ApplicationAdapter {
         var airborne = new br.com.thecruzader.gameplay.GameWorld(new br.com.thecruzader.level.LevelData(
             level.width(), level.height(), new br.com.thecruzader.level.LevelData.Point(145, 150),
             level.checkpoint(), level.bandages(), level.gate(), level.exit(), level.arena(), level.solids(),
-            java.util.List.of(sentinel, guardian)));
+            java.util.List.of(sentinel, guardian), java.util.Optional.empty()));
         airborne.update(br.com.thecruzader.gameplay.GameWorld.STEP,
             new br.com.thecruzader.input.PlayerInput(0, false, true, false, true, false, -1));
         for (int tick = 0; tick < 60 && airborne.enemies().getFirst().health() == 3; tick++)
@@ -1183,10 +1345,17 @@ final class SmokeTest extends ApplicationAdapter {
             br.com.thecruzader.level.LevelData.EnemyKind.SPEARMAN);
         var world = visualWorld(level, 100, java.util.List.of(spear, guardian));
         var captured = java.util.EnumSet.noneOf(br.com.thecruzader.gameplay.Enemy.State.class);
+        boolean sawThrownSpear = false;
         for (int tick = 0; tick < 250; tick++) {
             world.update(br.com.thecruzader.gameplay.GameWorld.STEP,
                 new br.com.thecruzader.input.PlayerInput(0, false, false, false, false, true, -1));
             var state = world.enemies().getFirst().state();
+            if (!sawThrownSpear && world.arrows().stream().anyMatch(br.com.thecruzader.gameplay.Arrow::spear)) {
+                if (tick > 30) throw new IllegalStateException("Spearman throw started too late");
+                renderer.render(world, 0, 1);
+                captureIntroFrame("35-spearman-throw.png");
+                sawThrownSpear = true;
+            }
             if ((state == br.com.thecruzader.gameplay.Enemy.State.WINDUP
                 || state == br.com.thecruzader.gameplay.Enemy.State.ATTACK
                 || state == br.com.thecruzader.gameplay.Enemy.State.RECOVER) && captured.add(state)) {
@@ -1194,7 +1363,7 @@ final class SmokeTest extends ApplicationAdapter {
                 captureIntroFrame("35-spearman-" + state.name().toLowerCase(java.util.Locale.ROOT) + ".png");
             }
         }
-        if (captured.size() != 3 || world.player().health() != world.player().maxHealth())
+        if (!sawThrownSpear || captured.size() != 3 || world.player().health() != world.player().maxHealth())
             throw new IllegalStateException("Spearman attack cycle or shield defense failed");
         var defeated = visualWorld(level, 180, java.util.List.of(spear, guardian));
         for (int tick = 0; tick < 600 && defeated.enemies().getFirst().health() > 0; tick++)
@@ -1205,7 +1374,7 @@ final class SmokeTest extends ApplicationAdapter {
         renderer.render(defeated, .1f, 1);
         renderer.render(defeated, .1f, 1);
         captureIntroFrame("35-spearman-death.png");
-        System.out.println("SPEARMAN_SMOKE_PASS: windup, thrust, recovery, shield defense and death");
+        System.out.println("SPEARMAN_SMOKE_PASS: quick throw, weapon restored, thrust, recovery, shield defense and death");
     }
 
     private void checkEnemyVariants(br.com.thecruzader.presentation.WorldRenderer renderer,
@@ -1310,12 +1479,13 @@ final class SmokeTest extends ApplicationAdapter {
         }
         for (var expected : java.util.List.of(br.com.thecruzader.gameplay.GameEvent.MACE_LIFT,
             br.com.thecruzader.gameplay.GameEvent.MACE_SWING, br.com.thecruzader.gameplay.GameEvent.MACE_IMPACT,
-            br.com.thecruzader.gameplay.GameEvent.SPEAR_DRAW, br.com.thecruzader.gameplay.GameEvent.SPEAR_THRUST,
+            br.com.thecruzader.gameplay.GameEvent.SPEAR_DRAW, br.com.thecruzader.gameplay.GameEvent.SPEAR_THROW,
+            br.com.thecruzader.gameplay.GameEvent.SPEAR_THRUST,
             br.com.thecruzader.gameplay.GameEvent.OIL_PRIME, br.com.thecruzader.gameplay.GameEvent.OIL_THROW,
             br.com.thecruzader.gameplay.GameEvent.POT_SHATTER, br.com.thecruzader.gameplay.GameEvent.FIRE_IGNITE))
             if (!heard.contains(expected)) throw new IllegalStateException("Specialist cue missing: " + expected);
         audio.setPaused(true);
-        System.out.println("SPECIALIST_EFFECTS_SMOKE_PASS: nine sound cues, phase poses, mace debris, ceramic shatter, ignition and paused particles");
+        System.out.println("SPECIALIST_EFFECTS_SMOKE_PASS: ten sound cues, phase poses, mace debris, ceramic shatter, ignition and paused particles");
     }
 
     private void checkMusicThemes(br.com.thecruzader.presentation.GameAssets assets) {
@@ -1325,7 +1495,7 @@ final class SmokeTest extends ApplicationAdapter {
         var boss = assets.bossMusic();
         var victory = assets.victoryMusic();
         var requiem = assets.requiem();
-        if (!menu.isLooping() || !exploration.isLooping() || !boss.isLooping()
+        if (!menu.isLooping() || !exploration.isLooping() || !assets.siegeAmbience().isLooping() || !boss.isLooping()
             || !victory.isLooping() || requiem.isLooping())
             throw new IllegalStateException("Music loop configuration is incorrect");
         assertMusic(menu, assets);
@@ -1335,7 +1505,7 @@ final class SmokeTest extends ApplicationAdapter {
         assertMusic(null, assets);
         audio.setPaused(false);
         assertMusic(menu, assets);
-        audio.endDeath();
+        audio.startLevel(1);
         assertMusic(exploration, assets);
         audio.play(java.util.List.of(br.com.thecruzader.gameplay.GameEvent.ARENA_START));
         assertMusic(boss, assets);
@@ -1348,7 +1518,7 @@ final class SmokeTest extends ApplicationAdapter {
         audio.play(java.util.List.of(br.com.thecruzader.gameplay.GameEvent.GATES_OPEN,
             br.com.thecruzader.gameplay.GameEvent.VICTORY));
         assertMusic(victory, assets);
-        audio.endDeath();
+        audio.startLevel(1);
         assertMusic(exploration, assets);
         audio.play(java.util.List.of(br.com.thecruzader.gameplay.GameEvent.ARENA_START));
         audio.toggleMute();
@@ -1364,8 +1534,18 @@ final class SmokeTest extends ApplicationAdapter {
         assertMusic(boss, assets);
         audio.play(java.util.List.of(br.com.thecruzader.gameplay.GameEvent.DEATH));
         assertMusic(requiem, assets);
-        audio.endDeath();
+        audio.startLevel(5);
         assertMusic(exploration, assets);
+        audio.startLevel(6);
+        assertMusic(assets.siegeAmbience(), assets);
+        audio.setPaused(true);
+        assertMusic(null, assets);
+        audio.setPaused(false);
+        assertMusic(assets.siegeAmbience(), assets);
+        audio.play(java.util.List.of(br.com.thecruzader.gameplay.GameEvent.DEATH));
+        assertMusic(requiem, assets);
+        audio.startLevel(6);
+        assertMusic(assets.siegeAmbience(), assets);
         audio.startMenu();
         assertMusic(menu, assets);
         audio.setPaused(true);
@@ -1374,7 +1554,7 @@ final class SmokeTest extends ApplicationAdapter {
 
     private void assertMusic(com.badlogic.gdx.audio.Music expected,
                              br.com.thecruzader.presentation.GameAssets assets) {
-        for (var music : java.util.List.of(assets.menuMusic(), assets.ambience(), assets.bossMusic(),
+        for (var music : java.util.List.of(assets.menuMusic(), assets.ambience(), assets.siegeAmbience(), assets.bossMusic(),
             assets.victoryMusic(), assets.requiem()))
             if (music.isPlaying() != (music == expected))
                 throw new IllegalStateException("Unexpected active music track");

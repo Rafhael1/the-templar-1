@@ -28,7 +28,7 @@ class GameWorldTest {
         LevelData level = world().level();
         return new GameWorld(new LevelData(level.width(), level.height(), level.spawn(), level.checkpoint(),
                 level.bandages(), level.gate(), level.exit(), level.arena(), level.solids(),
-                level.enemies().stream().filter(e -> e.kind() == LevelData.EnemyKind.GUARDIAN).toList()));
+            level.enemies().stream().filter(e -> e.kind() == LevelData.EnemyKind.GUARDIAN).toList(), java.util.Optional.empty()));
     }
 
     private static void advance(GameWorld world, int count, PlayerInput input) {
@@ -41,7 +41,7 @@ class GameWorldTest {
             List.of(new Bounds(600, 64, 28, 28)), new Bounds(2950, 64, 40, 176),
             new Bounds(3010, 64, 110, 100), new Bounds(2200, 64, 750, 256),
             List.of(new Bounds(0, 0, 3200, 64)),
-            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)));
+            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
         return new GameWorld(level, new GameRules(hearts));
     }
 
@@ -131,7 +131,7 @@ class GameWorldTest {
                                 base.gate(),
                                 base.exit(), base.arena(),
                                 solids,
-                                base.enemies()));
+                            base.enemies(), java.util.Optional.empty()));
         w.update(STEP, PlayerInput.NONE);
         w.update(STEP, new PlayerInput(0, true, false, false, false, false, -1));
         for (int i = 0; i < 50; i++) {
@@ -417,7 +417,7 @@ class GameWorldTest {
         LevelData base = terrainWorld().level();
         GameWorld world = new GameWorld(new LevelData(base.width(), base.height(), base.spawn(), base.checkpoint(),
             base.bandages(), base.gate(), base.exit(), base.arena(), base.solids(),
-            List.of(new LevelData.Spawn(150, 64, LevelData.EnemyKind.SENTINEL), base.enemies().getFirst())));
+            List.of(new LevelData.Spawn(150, 64, LevelData.EnemyKind.SENTINEL), base.enemies().getFirst()), java.util.Optional.empty()));
         world.player().attack.start();
         world.player().attack.update(.11);
         world.update(GameWorld.STEP, PlayerInput.NONE);

@@ -122,7 +122,7 @@ class ConstantinopleTest {
             List.of(new Bounds(300, 64, 24, 28)), new Bounds(1660, 64, 32, 256),
             new Bounds(1740, 64, 50, 96), new Bounds(1000, 64, 660, 256), solids,
             List.of(new LevelData.Spawn(260, 64, LevelData.EnemyKind.SENTINEL),
-                new LevelData.Spawn(1300, 64, LevelData.EnemyKind.HARBOR_CAPTAIN)));
+                new LevelData.Spawn(1300, 64, LevelData.EnemyKind.HARBOR_CAPTAIN)), java.util.Optional.empty());
         var world = new GameWorld(data, GameRules.DEFAULT, List.of(SpecialAbility.BOW), () -> {
         });
         world.enemies().getFirst().stagger = 10;

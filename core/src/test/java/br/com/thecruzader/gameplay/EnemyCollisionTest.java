@@ -20,7 +20,7 @@ class EnemyCollisionTest {
                 new LevelData.Point(96, 64), new LevelData.Point(1450, 64),
                 List.of(new Bounds(742, 232, 22, 30)), new Bounds(2950, 64, 40, 176),
                 new Bounds(3010, 64, 110, 100), new Bounds(64, 64, 2886, 256), solids,
-                List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN))));
+            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty()));
     }
 
     private Enemy enemy(double x, double y) {
@@ -109,7 +109,7 @@ class EnemyCollisionTest {
         LevelData base = collision().level();
         LevelData walled = new LevelData(base.width(), base.height(), base.spawn(), base.checkpoint(),
             base.bandages(), base.gate(), base.exit(), base.arena(),
-            List.of(new Bounds(0, 0, 3200, 64), new Bounds(185, 64, 32, 120)), base.enemies());
+            List.of(new Bounds(0, 0, 3200, 64), new Bounds(185, 64, 32, 120)), base.enemies(), java.util.Optional.empty());
         Enemy enemy = enemy(150, 64);
         enemy.stagger = .18;
         enemy.knockback = 190;

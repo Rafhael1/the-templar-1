@@ -17,7 +17,7 @@ class EnemyPursuitTest {
                 new LevelData.Point(1400, 64), List.of(new Bounds(800, 72, 28, 28)),
                 new Bounds(2950, 64, 40, 176), new Bounds(3010, 64, 110, 100),
                 new Bounds(2200, 64, 750, 256), solids,
-                List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN))));
+            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty()));
     }
     private void tick(EnemySystem system, CollisionWorld terrain, Enemy enemy, Player player) {
         enemy.previousX = enemy.x;

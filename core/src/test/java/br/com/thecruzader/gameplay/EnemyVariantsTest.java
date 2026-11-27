@@ -17,7 +17,7 @@ class EnemyVariantsTest {
         return new LevelData(3200, 544, new LevelData.Point(100, 64), new LevelData.Point(1400, 64),
             List.of(new Bounds(650, 64, 28, 28)), new Bounds(2950, 64, 40, 176),
             new Bounds(3010, 64, 110, 100), new Bounds(2200, 64, 750, 256), solids,
-            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)));
+            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
     }
 
     private Enemy enemy(LevelData.EnemyKind kind) {
@@ -42,7 +42,7 @@ class EnemyVariantsTest {
         return new LevelData(6400, 544, new LevelData.Point(100, 64), new LevelData.Point(3008, 64),
             List.of(new Bounds(742, 232, 28, 28)), new Bounds(6176, 64, 40, 176),
             new Bounds(6240, 64, 128, 100), new Bounds(64, 64, 6112, 256), solids,
-            List.of(new LevelData.Spawn(5900, 64, LevelData.EnemyKind.GUARDIAN)));
+            List.of(new LevelData.Spawn(5900, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
     }
 
     @Test
@@ -50,6 +50,7 @@ class EnemyVariantsTest {
         for (LevelData.EnemyKind kind : LevelData.EnemyKind.values()) {
             if (kind.boss || kind == LevelData.EnemyKind.ARCHER) continue;
             Enemy enemy = enemy(kind);
+            if (enemy.spearman()) enemy.spearThrown = true;
             boolean ranged = kind == LevelData.EnemyKind.ARCHER || kind == LevelData.EnemyKind.OIL_THROWER;
             Player player = new Player(new LevelData.Point(ranged ? 240 : 100, 64));
             EnemyPerception.alert(enemy, player);
@@ -280,7 +281,7 @@ class EnemyVariantsTest {
             LevelData base = level();
             GameWorld world = new GameWorld(new LevelData(base.width(), base.height(), base.spawn(), base.checkpoint(),
                 base.bandages(), base.gate(), base.exit(), base.arena(), base.solids(),
-                List.of(new LevelData.Spawn(300, 64, LevelData.EnemyKind.OIL_THROWER), base.enemies().getFirst())));
+                List.of(new LevelData.Spawn(300, 64, LevelData.EnemyKind.OIL_THROWER), base.enemies().getFirst()), java.util.Optional.empty()));
             for (int tick = 0; tick < 180 && world.oilPots().isEmpty(); tick++)
                 world.update(GameWorld.STEP, PlayerInput.NONE);
             assertFalse(world.oilPots().isEmpty());
@@ -313,7 +314,7 @@ class EnemyVariantsTest {
         LevelData base = rangedLevel();
         GameWorld world = new GameWorld(new LevelData(base.width(), base.height(), base.spawn(), base.checkpoint(),
             base.bandages(), base.gate(), base.exit(), base.arena(), base.solids(),
-            List.of(base.enemies().getFirst(), new LevelData.Spawn(300, 64, LevelData.EnemyKind.ARCHER))));
+            List.of(base.enemies().getFirst(), new LevelData.Spawn(300, 64, LevelData.EnemyKind.ARCHER)), java.util.Optional.empty()));
         for (int tick = 0; tick < 240 && world.arrows().isEmpty(); tick++)
             world.update(GameWorld.STEP, new PlayerInput(0, false, false, false, false, true, -1));
         assertFalse(world.arrows().isEmpty());

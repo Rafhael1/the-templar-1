@@ -18,7 +18,7 @@ class EnemyEffectsTest {
             List.of(new Bounds(650, 72, 28, 28)), new Bounds(2950, 64, 40, 176),
             new Bounds(3010, 64, 110, 100), new Bounds(2200, 64, 750, 256), solids,
             List.of(new LevelData.Spawn(kind == LevelData.EnemyKind.OIL_THROWER ? 300 : 165, 64, kind),
-                new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)));
+                new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
     }
 
     private List<GameEvent> until(GameWorld world, GameEvent last) {
@@ -60,7 +60,12 @@ class EnemyEffectsTest {
         for (var kind : List.of(LevelData.EnemyKind.SPEARMAN, LevelData.EnemyKind.OIL_THROWER)) {
             var release = kind == LevelData.EnemyKind.SPEARMAN ? GameEvent.SPEAR_THRUST : GameEvent.OIL_THROW;
             var prepare = kind == LevelData.EnemyKind.SPEARMAN ? GameEvent.SPEAR_DRAW : GameEvent.OIL_PRIME;
-            var events = until(new GameWorld(level(kind)), release);
+            var world = new GameWorld(level(kind));
+            if (kind == LevelData.EnemyKind.SPEARMAN) {
+                var opening = until(world, GameEvent.SPEAR_THROW);
+                assertEquals(List.of(GameEvent.SPEAR_DRAW, GameEvent.SPEAR_THROW), opening);
+            }
+            var events = until(world, release);
             assertEquals(1, events.stream().filter(e -> e == prepare).count());
             assertEquals(1, events.stream().filter(e -> e == release).count());
             assertTrue(events.indexOf(prepare) < events.indexOf(release));

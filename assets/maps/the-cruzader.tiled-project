@@ -182,6 +182,83 @@
       "useAs": [
         "object"
       ]
+    },
+    {
+      "color": "#ffe3bc7e",
+      "drawFill": true,
+      "id": 20,
+      "members": [],
+      "name": "decision",
+      "type": "class",
+      "useAs": [
+        "object"
+      ]
+    },
+    {
+      "color": "#ff78b8d0",
+      "drawFill": true,
+      "id": 21,
+      "members": [],
+      "name": "water",
+      "type": "class",
+      "useAs": [
+        "object"
+      ]
+    },
+    {
+      "color": "#ff80ba92",
+      "drawFill": true,
+      "id": 22,
+      "members": [],
+      "name": "shade",
+      "type": "class",
+      "useAs": [
+        "object"
+      ]
+    },
+    {
+      "color": "#ffd4a46b",
+      "drawFill": true,
+      "id": 23,
+      "members": [],
+      "name": "storm",
+      "type": "class",
+      "useAs": [
+        "object"
+      ]
+    },
+    {
+      "color": "#ff718f87",
+      "drawFill": true,
+      "id": 24,
+      "members": [],
+      "name": "depot",
+      "type": "class",
+      "useAs": [
+        "object"
+      ]
+    },
+    {
+      "color": "#ffdabb8a",
+      "drawFill": true,
+      "id": 25,
+      "members": [],
+      "name": "defender",
+      "type": "class",
+      "useAs": [
+        "object"
+      ]
+    },
+    {
+      "color": "#ffc6866c",
+      "drawFill": true,
+      "id": 26,
+      "members": [],
+      "name": "sortie",
+      "type": "class",
+      "useAs": [
+        "object"
+      ]
     }
   ]
 }

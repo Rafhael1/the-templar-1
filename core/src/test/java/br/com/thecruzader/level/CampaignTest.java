@@ -34,6 +34,7 @@ class CampaignTest {
     @Test
     void productionLevelsHaveDistinctBosses() {
         var bosses = campaign.levels().stream().map(level -> LevelLoader.load(assets.child(level.mapPath())))
+            .filter(data -> data.objective().isEmpty())
             .map(data -> data.enemies().stream().filter(spawn -> spawn.kind().boss).findFirst().orElseThrow().kind())
             .toList();
         assertEquals(bosses.size(), bosses.stream().distinct().count(), "Every level needs its own boss");
@@ -69,6 +70,6 @@ class CampaignTest {
         assertThrows(IllegalArgumentException.class, () -> new LevelData.Spawn(0, Double.POSITIVE_INFINITY, LevelData.EnemyKind.GUARDIAN));
         var data = LevelLoader.load(assets.child(campaign.levels().getFirst().mapPath()));
         assertThrows(IllegalArgumentException.class, () -> new LevelData(Double.NaN, data.height(), data.spawn(),
-                data.checkpoint(), data.bandages(), data.gate(), data.exit(), data.arena(), data.solids(), data.enemies()));
+            data.checkpoint(), data.bandages(), data.gate(), data.exit(), data.arena(), data.solids(), data.enemies(), java.util.Optional.empty()));
     }
 }

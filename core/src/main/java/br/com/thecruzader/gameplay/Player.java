@@ -6,7 +6,7 @@ import br.com.thecruzader.level.LevelData;
 import java.util.List;
 
 public final class Player {
-    public enum DamageCause {MELEE, HEAVY, ARROW, COMMANDER_ARROW, CHARGE, FIRE, POT, FALL}
+    public enum DamageCause {MELEE, HEAVY, ARROW, SPEAR, COMMANDER_ARROW, CHARGE, FIRE, POT, FALL, THIRST, HUNGER, HEAT}
 
     DamageCause lastDamageCause;
     double damageNotice;

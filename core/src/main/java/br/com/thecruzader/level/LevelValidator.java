@@ -9,9 +9,9 @@ public final class LevelValidator {
         if (level.width() < VIEW_WIDTH || level.height() < VIEW_HEIGHT)
             throw new IllegalArgumentException("Map must cover the 960 x 540 viewport");
         Bounds arena = level.arena();
-        LevelData.EnemyKind bossKind = level.enemies().stream().filter(enemy -> enemy.kind().boss)
-            .findFirst().orElseThrow().kind();
-        if (arena.width() < LevelData.PLAYER_WIDTH + bossKind.width
+        double bossWidth = level.enemies().stream().filter(enemy -> enemy.kind().boss)
+            .mapToDouble(enemy -> enemy.kind().width).sum();
+        if (arena.width() < LevelData.PLAYER_WIDTH + bossWidth
                 || arena.width() / 2 + Math.max(32, level.gate().width()) > VIEW_WIDTH / 2.0
                 || arena.height() < 240)
             throw new IllegalArgumentException("Arena must fit the viewport including gates and contain boss jumps");
@@ -37,6 +37,42 @@ public final class LevelValidator {
                 && solid.x() <= arena.x() && solid.right() >= level.exit().right());
         if (!supportedFloor || level.solids().stream().anyMatch(arena::overlaps))
             throw new IllegalArgumentException("Arena and exit require a continuous, clear floor");
+        level.crossing().ifPresent(plan -> {
+            plan.water().forEach(zone -> inside(level, zone, "Water"));
+            plan.shade().forEach(zone -> inside(level, zone, "Shade"));
+            inside(level, plan.storm(), "Storm");
+            for (var stop : plan.decisions()) {
+                Bounds body = playerBody(stop);
+                clear(level, body, "Decision");
+                supported(level, body, "Decision");
+                if (stop.x() >= level.checkpoint().x())
+                    throw new IllegalArgumentException("Decisions must precede the checkpoint");
+            }
+            if (plan.storm().x() <= level.checkpoint().x() || plan.storm().right() > level.arena().x())
+                throw new IllegalArgumentException("Storm must follow the checkpoint and end at shelter");
+        });
+        level.siege().ifPresent(plan -> {
+            Bounds defender = playerBody(plan.defender());
+            clear(level, defender, "Defender");
+            supported(level, defender, "Defender");
+            if (defender.right() > level.arenaEntrance().x())
+                throw new IllegalArgumentException("Defender must wait outside the tower");
+            inside(level, plan.sortie(), "Sortie");
+            if (plan.sortie().x() < level.checkpoint().x() || plan.sortie().right() >= defender.x()
+                || level.enemies().stream().noneMatch(plan::inSortie))
+                throw new IllegalArgumentException("The sortie requires enemies between the checkpoint and the defender");
+            for (Bounds depot : plan.depots()) {
+                inside(level, depot, "Depot");
+                Bounds crate = playerBody(new LevelData.Point(SiegePlan.crateX(depot), depot.y()));
+                clear(level, crate, "Supply crate");
+                supported(level, crate, "Supply crate");
+                if (depot.right() >= defender.x() || depot.overlaps(plan.sortie())
+                    || level.enemies().stream().noneMatch(enemy -> SiegePlan.overlaps(depot, enemy)))
+                    throw new IllegalArgumentException("Each depot needs defenders and must precede the negotiator");
+            }
+            if (level.enemies().stream().noneMatch(enemy -> level.insideArena(enemy.x())))
+                throw new IllegalArgumentException("The tower requires a garrison");
+        });
         for (var enemy : level.enemies()) {
             Bounds body = new Bounds(enemy.x(), enemy.y(), enemy.kind().width, enemy.kind().height);
             clear(level, body, "Enemy " + enemy.kind());
@@ -44,6 +80,8 @@ public final class LevelValidator {
             if (enemy.kind().boss) {
                 if (body.x() < arena.x() || body.right() > arena.right() || body.y() != arena.y())
                     throw new IllegalArgumentException("Boss must stand inside the arena");
+            } else if (level.siege().isPresent() && body.x() >= arena.x() && body.right() <= arena.right()) {
+                // The garrison is activated only if the player takes the guarded route.
             } else if (body.right() > level.arenaEntrance().x()) {
                 throw new IllegalArgumentException("Road enemies must precede the arena entrance");
             }

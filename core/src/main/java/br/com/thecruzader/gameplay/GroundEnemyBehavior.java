@@ -38,6 +38,7 @@ abstract class GroundEnemyBehavior extends EnemyBehavior {
             return;
         }
         if (enemy.grounded) enemy.jumpVx = 0;
+        if (openingMove(enemy, player, dt, arrows, visible, collision, gateLocked)) return;
         if (enemy.noticeTime > 0) {
             enemy.state = Enemy.State.NOTICE;
             return;
@@ -72,6 +73,11 @@ abstract class GroundEnemyBehavior extends EnemyBehavior {
             navigation.patrol(enemy, dt);
             enemy.vx *= movementScale();
         }
+    }
+
+    boolean openingMove(Enemy enemy, Player player, double dt, List<Arrow> arrows, boolean visible,
+                        CollisionWorld collision, boolean gateLocked) {
+        return false;
     }
 
     abstract boolean canAttack(Enemy enemy, Player player, CollisionWorld collision, boolean gateLocked);

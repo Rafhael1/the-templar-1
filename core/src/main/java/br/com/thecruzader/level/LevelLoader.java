@@ -19,6 +19,19 @@ public final class LevelLoader {
         rejectGroupsAndOffsets(map);
         double width = positive(map, "width") * positive(map, "tilewidth");
         double height = positive(map, "height") * positive(map, "tileheight");
+        List<Bounds> water = new ArrayList<>(), shade = new ArrayList<>();
+        List<LevelData.Point> decisions = new ArrayList<>();
+        List<Bounds> depots = new ArrayList<>();
+        LevelData.Point defender = null;
+        Bounds storm = null, sortie = null;
+        String objective = "combat";
+        var properties = map.getChildByName("properties");
+        if (properties != null) for (var property : properties.getChildrenByName("property"))
+            if (property.getAttribute("name").equals("objective")) objective = property.getAttribute("value");
+        boolean crossing = objective.equals("crossing");
+        boolean siege = objective.equals("siege");
+        if (!crossing && !siege && !objective.equals("combat"))
+            throw new IllegalArgumentException("Unknown map objective");
         List<Bounds> solids = new ArrayList<>();
         List<LevelData.Spawn> enemies = new ArrayList<>();
         LevelData.Point spawn = null, checkpoint = null;
@@ -38,6 +51,22 @@ public final class LevelLoader {
                 }
                 String type = object.getAttribute("type");
                 switch (type) {
+                    case "water" -> water.add(rectangle(object, x, y));
+                    case "shade" -> shade.add(rectangle(object, x, y));
+                    case "depot" -> depots.add(rectangle(object, x, y));
+                    case "sortie" -> {
+                        requireUnique(sortie, type);
+                        sortie = rectangle(object, x, y);
+                    }
+                    case "defender" -> {
+                        requireUnique(defender, type);
+                        defender = point(object, x, y);
+                    }
+                    case "decision" -> decisions.add(point(object, x, y));
+                    case "storm" -> {
+                        requireUnique(storm, type);
+                        storm = rectangle(object, x, y);
+                    }
                     case "spawn" -> {
                         requireUnique(spawn, type);
                         spawn = point(object, x, y);
@@ -74,7 +103,17 @@ public final class LevelLoader {
         if (spawn == null || checkpoint == null || bandages.isEmpty() || gate == null || exit == null || arena == null)
             throw new IllegalArgumentException(
                     "Map requires spawn, checkpoint, bandage, gate, exit and arena");
-        LevelData data = new LevelData(width, height, spawn, checkpoint, bandages, gate, exit, arena, solids, enemies);
+        if (!crossing && (!water.isEmpty() || !shade.isEmpty() || !decisions.isEmpty() || storm != null))
+            throw new IllegalArgumentException("Crossing entities require crossing objective");
+        if (!siege && (!depots.isEmpty() || defender != null || sortie != null))
+            throw new IllegalArgumentException("Siege entities require siege objective");
+        java.util.Optional<LevelObjective> plan = switch (objective) {
+            case "crossing" -> java.util.Optional.of(new CrossingPlan(water, shade, decisions, storm));
+            case "siege" -> java.util.Optional.of(new SiegePlan(depots, defender, sortie));
+            case "combat" -> java.util.Optional.empty();
+            default -> throw new IllegalArgumentException("Unknown map objective: " + objective);
+        };
+        LevelData data = new LevelData(width, height, spawn, checkpoint, bandages, gate, exit, arena, solids, enemies, plan);
         LevelValidator.validate(data);
         return data;
     }

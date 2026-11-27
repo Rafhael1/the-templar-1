@@ -46,6 +46,7 @@ public final class WorldRenderer implements Disposable {
     private final RoomTransition room = new RoomTransition();
     private final EnclosedAreaRenderer enclosed;
     private final PassageRenderer passages;
+    private final CrossingRenderer crossingRenderer;
     private final EnvironmentRenderer environment;
     private final EnemyAttackRenderer enemyAttacks;
     private final TemplarDeathAnimation templarDeath;
@@ -74,6 +75,7 @@ public final class WorldRenderer implements Disposable {
         transition = new SceneryTransition(level.definition());
         enclosed = new EnclosedAreaRenderer(assets, level);
         passages = new PassageRenderer(assets, level);
+        crossingRenderer = level.data().crossing().isPresent() ? new CrossingRenderer(assets, level) : null;
         environment = new EnvironmentRenderer(assets, level);
         enemyAttacks = new EnemyAttackRenderer(assets);
         templarDeath = new TemplarDeathAnimation(assets);
@@ -158,6 +160,7 @@ public final class WorldRenderer implements Disposable {
         if (!interior) environment.surfaces(batch, left);
         drawObjects(world, left, interior);
         if (interior && world.arenaEntered()) drawCampDefense(world);
+        if (crossingRenderer != null) crossingRenderer.draw(batch, world, left, interior, alpha);
         for (int i = 0; i < world.enemies().size(); i++) {
             Enemy enemy = world.enemies().get(i);
             if (world.level().insideArena(enemy.x()) != interior) continue;
@@ -180,6 +183,12 @@ public final class WorldRenderer implements Disposable {
         }
         for (var arrow : world.arrows()) {
             if (world.level().insideArena(arrow.x()) != interior) continue;
+            if (arrow.spear()) {
+                batch.setColor(Color.WHITE);
+                batch.draw(assets.spear, (float) arrow.x() - 58, (float) arrow.y() - 5,
+                    58, 5, 68, 10, 1, 1, (float) arrow.angle());
+                continue;
+            }
             float scale = arrow.heavy() ? 2 : arrow.commanderShot() ? 1.5f : 1;
             if (arrow.heavy()) {
                 double trailingX = arrow.angle() == 0 ? arrow.x() - 40 : arrow.x() + 12;
@@ -200,6 +209,7 @@ public final class WorldRenderer implements Disposable {
         if (interior) enclosed.drawForeground(batch, world);
         else passages.foreground(batch, left);
         if (interior) angels.draw(batch, world);
+        if (crossingRenderer != null) crossingRenderer.drawWeather(batch, world, left);
         if (world.player().health() <= 0) {
             Player player = world.player();
             double y = Math.max(floorBelow(world, player.x(), player.y()), player.y() - 725 * playerDeath * playerDeath);
@@ -239,6 +249,8 @@ public final class WorldRenderer implements Disposable {
             room.reset(world.insideArena());
             entranceClosure = world.arenaEntranceClosed() ? 1 : 0;
             exitClosure = world.gateLocked() ? 1 : 0;
+        } else if (enemyDeaths.length < world.enemies().size()) {
+            enemyDeaths = java.util.Arrays.copyOf(enemyDeaths, world.enemies().size());
         }
         if (world.paused()) return;
         float step = Math.min(delta, .1f);
@@ -265,6 +277,20 @@ public final class WorldRenderer implements Disposable {
         return floor;
     }
 
+    private void drawSiegeObjects(GameWorld world, float left) {
+        var siege = world.siege().orElseThrow();
+        var plan = world.level().siege().orElseThrow();
+        for (int i = 0; i < plan.depots().size(); i++) {
+            var depot = plan.depots().get(i);
+            double x = br.com.thecruzader.level.SiegePlan.crateX(depot);
+            if (!siege.secured(i) && x >= left - 56 && x <= left + 1016)
+                batch.draw(level.texture(LevelResources.SIEGE_DEPOT), (float) x - 42, (float) depot.y(), 84, 68);
+        }
+        var defender = plan.defender();
+        if (siege.agreement() == null && defender.x() >= left - 48 && defender.x() <= left + 1008)
+            batch.draw(level.texture(LevelResources.SIEGE_DEFENDER), (float) defender.x() - 24, (float) defender.y(), 48, 72);
+    }
+
     private void drawObjects(GameWorld world, float left, boolean interior) {
         double x = world.level().checkpoint().x(), y = world.level().checkpoint().y();
         if (!interior) {
@@ -275,6 +301,7 @@ public final class WorldRenderer implements Disposable {
                 batch.draw(level.texture(conversation.spritePath()), (float) speakerX - 24,
                     (float) conversation.y(), 48, 72);
             }
+            if (world.siege().isPresent()) drawSiegeObjects(world, left);
             batch.draw(assets.texture("sanctuary"), (float) Math.round(x - 32), (float) Math.round(y), 96, 128);
             if (world.checkpoint()) {
                 flame(x - 10, y + 40, world.time());
@@ -517,7 +544,7 @@ public final class WorldRenderer implements Disposable {
         boolean duelist = e.kind() == EnemyKind.RELIEF_DUELIST;
         boolean warning = e.state() == Enemy.State.WINDUP
             || e.state() == Enemy.State.DASH_WINDUP || e.state() == Enemy.State.JUMP_WINDUP
-            || e.state() == Enemy.State.SHOT_WINDUP || e.state() == Enemy.State.TWIN_WINDUP
+            || e.state() == Enemy.State.SPEAR_THROW || e.state() == Enemy.State.SHOT_WINDUP || e.state() == Enemy.State.TWIN_WINDUP
             || e.state() == Enemy.State.TWIN_CROSS_WINDUP
             || e.state() == Enemy.State.RIDER_DRAW || e.state() == Enemy.State.RIDER_CHARGE_WINDUP;
         boolean heavy = e.heavyAttack();

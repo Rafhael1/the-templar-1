@@ -50,7 +50,7 @@ class BossBehaviorTest {
         return new LevelData(6400, 544, new LevelData.Point(100, 64), new LevelData.Point(3008, 64),
             List.of(new Bounds(742, 232, 28, 28)), new Bounds(6176, 64, 40, 176),
             new Bounds(6240, 64, 128, 100), new Bounds(64, 64, 6112, 256), solids,
-            List.of(new LevelData.Spawn(5900, 64, LevelData.EnemyKind.GUARDIAN)));
+            List.of(new LevelData.Spawn(5900, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
     }
 
     private Enemy enemy(double x, LevelData.EnemyKind kind) {

@@ -31,7 +31,7 @@ final class MovementSystem {
     }
 
     void move(Player player, PlayerInput input, double dt, CollisionWorld collision,
-            boolean gateLocked) {
+              boolean gateLocked, double movementScale) {
         if (input.dodge() && player.dodgeCooldown == 0
             && (!player.attack.running() || player.attack.lateRecovery(.10)) && !player.blocking) {
             player.attack.cancel();
@@ -41,6 +41,7 @@ final class MovementSystem {
             player.invulnerable = 0.24;
         }
         player.vx = player.dodging() ? player.facing * 500 : input.direction() * (player.blocking ? 70 : player.attack.running() ? 100 : 220);
+        player.vx *= movementScale;
         player.vy = Math.max(-700, player.vy - 1450 * dt);
         collision.move(player, dt, gateLocked);
     }

@@ -14,6 +14,7 @@ public final class Enemy {
         BLOCK, DASH_WINDUP, DASH, JUMP_WINDUP, JUMP, SHOT_WINDUP, SHOT_RELEASE,
         TWIN_WINDUP, TWIN_SLASH, TWIN_CROSS_WINDUP, TWIN_CROSS,
         RIDER_RIDE, RIDER_DRAW, RIDER_VOLLEY, RIDER_CHARGE_WINDUP, RIDER_CHARGE,
+        SPEAR_THROW, SPEAR_REARM,
         DEAD
     }
 
@@ -28,7 +29,7 @@ public final class Enemy {
     int impactDirection;
     boolean comboSword, riposteReady;
     int nextMove;
-    boolean shotFired;
+    boolean shotFired, spearThrown;
     final Attack attack;
     double health;
     int facing = -1;

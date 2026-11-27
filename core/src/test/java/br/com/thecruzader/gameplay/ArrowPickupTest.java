@@ -18,7 +18,7 @@ class ArrowPickupTest {
             new Bounds(2000, 64, 950, 256), List.of(new Bounds(0, 0, 3200, 64)),
             List.of(new LevelData.Spawn(300, 64, LevelData.EnemyKind.ARCHER),
                 new LevelData.Spawn(600, 64, LevelData.EnemyKind.SENTINEL),
-                new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN))),
+                new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty()),
             GameRules.DEFAULT, abilities, () -> {
         });
         world.enemies().forEach(enemy -> enemy.stagger = 10);

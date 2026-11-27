@@ -10,7 +10,7 @@ final class ProjectileSystem {
         while (iterator.hasNext()) {
             Arrow arrow = iterator.next();
             double dx = arrow.vx * dt, dy = arrow.vy * dt;
-            double halfWidth = arrow.heavy() ? 12 : 6, halfHeight = arrow.heavy() ? 4 : 2;
+            double halfWidth = arrow.heavy() || arrow.spear() ? 12 : 6, halfHeight = arrow.heavy() ? 4 : 2;
             double terrainHit = Double.POSITIVE_INFINITY;
             for (Bounds solid : collision.solids(gateLocked))
                 terrainHit = Math.min(terrainHit, hitFraction(arrow.x, arrow.y, dx, dy, solid, halfWidth, halfHeight));
@@ -34,7 +34,7 @@ final class ProjectileSystem {
                 CombatSystem.hitPlayer(player, player.x + Player.WIDTH / 2
                     - Math.signum(arrow.vx) * 10, arrow.heavy(), arrow.heavy() ? 2 : 1, events);
                 if (player.health < healthBefore) player.lastDamageCause = arrow.commanderShot()
-                    ? Player.DamageCause.COMMANDER_ARROW : Player.DamageCause.ARROW;
+                    ? Player.DamageCause.COMMANDER_ARROW : arrow.spear() ? Player.DamageCause.SPEAR : Player.DamageCause.ARROW;
                 iterator.remove();
                 continue;
             }

@@ -48,6 +48,10 @@ public final class Journey {
     }
 
     public LevelDefinition currentLevel() { return campaign.levels().get(index); }
+
+    public int levelNumber() {
+        return index + 1;
+    }
     public boolean hasNextLevel() { return index + 1 < campaign.levels().size(); }
     public GameWorld enterLevel(LevelData data) {
         if (world != null) throw new IllegalStateException("Current level is already running");

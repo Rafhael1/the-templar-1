@@ -9,13 +9,14 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SpearmanTest {
     private LevelData level(List<Bounds> solids) {
         return new LevelData(3200, 544, new LevelData.Point(96, 64), new LevelData.Point(1450, 64),
             List.of(new Bounds(742, 232, 22, 30)), new Bounds(2950, 64, 40, 176),
             new Bounds(3010, 64, 110, 100), new Bounds(2200, 64, 750, 256), solids,
-            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)));
+            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
     }
 
     private Enemy spearman() {
@@ -25,9 +26,54 @@ class SpearmanTest {
     }
 
     @Test
+    void throwsOnceWithinAQuarterSecondOfSeeingThePlayerAndThenThrusts() {
+        Enemy enemy = spearman();
+        Player player = new Player(new LevelData.Point(96, 64));
+        var arrows = new ArrayList<Arrow>();
+        var system = new EnemySystem(new CollisionWorld(level(List.of(new Bounds(0, 0, 3200, 64)))), new ArrayList<>());
+        for (int tick = 0; tick < 25; tick++) system.update(enemy, player, .01, arrows, false);
+        assertEquals(1, arrows.size());
+        assertTrue(arrows.getFirst().spear());
+        assertTrue(arrows.getFirst().vx < 0);
+        assertEquals(Enemy.State.SPEAR_REARM, enemy.state());
+
+        player.x = 190;
+        for (int tick = 0; tick < 100; tick++) system.update(enemy, player, .01, arrows, false);
+        assertTrue(enemy.attack.sequence() > 0);
+        assertEquals(1, arrows.size());
+    }
+
+    @Test
+    void thrownSpearRespectsCoverAndShieldAndIdentifiesDamage() {
+        var floor = new Bounds(0, 0, 3200, 64);
+        var open = new CollisionWorld(level(List.of(floor)));
+        var cover = new CollisionWorld(level(List.of(floor, new Bounds(180, 64, 16, 120))));
+        Player player = new Player(new LevelData.Point(96, 64));
+        Enemy enemy = spearman();
+        var arrows = new ArrayList<Arrow>();
+        var system = new EnemySystem(cover, new ArrayList<>());
+        for (int tick = 0; tick < 100; tick++) system.update(enemy, player, .01, arrows, false);
+        assertTrue(arrows.isEmpty());
+
+        for (int scenario = 0; scenario < 3; scenario++) {
+            player.blocking = scenario == 1;
+            arrows.add(new Arrow(300, 98, 110, 90, Arrow.Kind.SPEAR));
+            var collision = scenario == 0 ? cover : open;
+            var events = new ArrayList<GameEvent>();
+            for (int tick = 0; tick < 40; tick++)
+                new ProjectileSystem().update(arrows, player, List.of(), collision, false, .01, events);
+            assertTrue(arrows.isEmpty());
+            assertEquals(player.maxHealth() - (scenario == 2 ? 1 : 0), player.health());
+            if (scenario == 1) assertTrue(events.contains(GameEvent.BLOCK));
+        }
+        assertEquals(Player.DamageCause.SPEAR, player.lastDamageCause());
+    }
+
+    @Test
     void startsBeyondSwordReachOnEitherSideAndCommitsUntilRecoveryEnds() {
         for (int facing : new int[]{-1, 1}) {
             Enemy enemy = spearman();
+            enemy.spearThrown = true;
             Player player = new Player(new LevelData.Point(facing > 0 ? 420 : 190, 64));
             EnemySystem system = new EnemySystem(new CollisionWorld(level(List.of(new Bounds(0, 0, 3200, 64)))), new java.util.ArrayList<>());
             EnemyPerception.alert(enemy, player);

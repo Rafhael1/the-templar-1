@@ -13,8 +13,11 @@ import com.badlogic.gdx.utils.Disposable;
 
 /** A screen owns this bundle. Map geometry and graphics always use the same definition/path. */
 public final class LevelResources implements Disposable {
+    static final String SIEGE_DEPOT = "levels/antioch/props/depot.png";
+    static final String SIEGE_DEFENDER = "levels/antioch/props/defender.png";
     static final String CAPTAIN_ATLAS = "levels/constantinople/boss/captain.png";
     static final String DUELIST_ATLAS = "levels/nicaea/boss/duelist.png";
+    static final String CARAVAN_ATLAS = "levels/anatolia/caravan.png";
     static final String COMMANDER_ATLAS = "levels/dorylaeum/boss/commander.png";
     private final AssetManager manager = new AssetManager();
     private final LevelDefinition definition;
@@ -47,6 +50,11 @@ public final class LevelResources implements Disposable {
                 manager.load(DUELIST_ATLAS, Texture.class);
             if (data.enemies().stream().anyMatch(spawn -> spawn.kind() == LevelData.EnemyKind.MOUNTED_COMMANDER))
                 manager.load(COMMANDER_ATLAS, Texture.class);
+            if (data.crossing().isPresent()) manager.load(CARAVAN_ATLAS, Texture.class);
+            if (data.siege().isPresent()) {
+                manager.load(SIEGE_DEPOT, Texture.class);
+                manager.load(SIEGE_DEFENDER, Texture.class);
+            }
             manager.finishLoading();
         } catch (RuntimeException error) {
             manager.dispose();

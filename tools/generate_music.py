@@ -135,6 +135,39 @@ def render(name, bpm, beats, kind):
     write_loop(name, mix, .78 if kind == 'boss' else .66)
 
 
+def render_siege():
+    """Vigilia: plucked strings, bass drones and a quiet frame drum at dusk."""
+    beat = 60 / 78
+    mix = np.zeros((round(128 * beat * RATE), 2), dtype=np.float32)
+    verses = (
+        (45, (12, 15, 19, 17, 15, 12)),
+        (41, (12, 19, 21, 19, 16, 12)),
+        (43, (12, 14, 19, 17, 14, 19)),
+        (45, (15, 12, 10, 12, 7, 12)),
+        (50, (7, 12, 10, 7, 5, 3)),
+        (48, (12, 16, 19, 16, 14, 12)),
+        (43, (14, 17, 19, 17, 19, 14)),
+        (45, (15, 14, 12, 7, 10, 12)),
+    )
+    for section, (root, melody) in enumerate(verses):
+        start = section * 16
+        for interval, gain, pan in ((-12, .10, -.18), (7, .040, .28)):
+            add(mix, start * beat, choir(root + interval, 16 * beat + .45, 200 + section + interval), gain, pan)
+        for pulse, pitch in zip((0, 2.5, 4, 7, 10.5, 13), melody):
+            add(mix, (start + pulse) * beat, lute(root + pitch, 2.8), .22, -.28)
+            if pulse in (4, 13):
+                add(mix, (start + pulse + .75) * beat, lute(root + pitch + 12, 2.2), .062, .44)
+        if section not in (2, 5):
+            for pulse, interval in ((1, 0), (3, 7), (6, 0), (9, 7), (12, 0), (14.5, 7)):
+                add(mix, (start + pulse) * beat, lute(root + interval, 1.8), .13, .22)
+        for pulse, accent in ((0, True), (4.5, False), (8, True), (11.5, False)):
+            add(mix, (start + pulse) * beat, drum(accent, section * 4 + int(pulse)),
+                .093 if accent else .042, -.18)
+        if section in (0, 3, 6):
+            add(mix, (start + 8) * beat, bell(root + 19, 5.8), .045, .35)
+    write_loop('siege-ambience.wav', mix, .62)
+
+
 def render_victory():
     """A rising D-major hymn with bells and a gentle plagal cadence."""
     beat = 60 / 88
@@ -188,3 +221,4 @@ if __name__ == '__main__':
     render('ambience.wav', 64, 128, 'exploration')
     render('boss-chant.wav', 112, 192, 'boss')
     render_victory()
+    render_siege()

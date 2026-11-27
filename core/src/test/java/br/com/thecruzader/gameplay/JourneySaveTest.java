@@ -122,6 +122,34 @@ class JourneySaveTest {
     }
 
     private static void win(GameWorld world) {
+        if (world.crossing().isPresent()) {
+            var crossing = world.crossing().orElseThrow();
+            for (var stop : crossing.plan().decisions()) {
+                world.player().x = stop.x();
+                world.update(GameWorld.STEP, PlayerInput.NONE);
+                world.chooseCrossing(1);
+            }
+            world.player().x = world.level().exit().x();
+            world.player().y = world.level().exit().y();
+            world.update(GameWorld.STEP, PlayerInput.NONE);
+            assertEquals(GameWorld.State.WON, world.state());
+            return;
+        }
+        if (world.siege().isPresent()) {
+            var plan = world.level().siege().orElseThrow();
+            world.enemies().forEach(enemy -> enemy.health = 0);
+            for (var depot : plan.depots()) {
+                world.player().x = br.com.thecruzader.level.SiegePlan.crateX(depot);
+                world.update(GameWorld.STEP, PlayerInput.NONE);
+            }
+            world.player().x = plan.defender().x();
+            assertTrue(world.negotiateSiege());
+            world.chooseDecision(1);
+            world.player().x = world.level().exit().x();
+            world.update(GameWorld.STEP, PlayerInput.NONE);
+            assertEquals(GameWorld.State.WON, world.state());
+            return;
+        }
         world.player().x = world.level().arena().x() + 8;
         world.player().y = world.boss().y();
         world.update(GameWorld.STEP, PlayerInput.NONE);

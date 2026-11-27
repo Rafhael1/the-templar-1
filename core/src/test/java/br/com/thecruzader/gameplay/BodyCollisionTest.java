@@ -18,7 +18,7 @@ class BodyCollisionTest {
         return new LevelData(3200, 544, new LevelData.Point(100, 64),
                 new LevelData.Point(1450, 64), List.of(new Bounds(742, 232, 28, 28)),
                 new Bounds(2950, 64, 40, 176), new Bounds(3010, 64, 110, 100), new Bounds(64, 64, 2886, 256), solids,
-                List.of(new LevelData.Spawn(guardianX, 64, LevelData.EnemyKind.GUARDIAN)));
+            List.of(new LevelData.Spawn(guardianX, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
     }
     private CollisionWorld terrain(Bounds... walls) { return new CollisionWorld(level(List.of(walls), 2700)); }
     private Enemy enemy(double x) { return new Enemy(new LevelData.Spawn(x, 64, LevelData.EnemyKind.SENTINEL)); }
@@ -140,7 +140,7 @@ class BodyCollisionTest {
         GameWorld world = new GameWorld(new LevelData(base.width(), base.height(),
             new LevelData.Point(180, 130), base.checkpoint(), base.bandages(), base.gate(),
             base.exit(), base.arena(), base.solids(),
-            List.of(new LevelData.Spawn(180, 64, LevelData.EnemyKind.SENTINEL), base.enemies().getFirst())));
+            List.of(new LevelData.Spawn(180, 64, LevelData.EnemyKind.SENTINEL), base.enemies().getFirst()), java.util.Optional.empty()));
         world.enemies().getFirst().stagger = 3;
         for (int tick = 0; tick < 120; tick++) {
             double beforeX = world.player().x();
@@ -186,7 +186,7 @@ class BodyCollisionTest {
         LevelData base = level(List.of(), 2700);
         GameWorld world = new GameWorld(new LevelData(base.width(), base.height(), base.spawn(),
                 base.checkpoint(), base.bandages(), base.gate(), base.exit(), base.arena(), base.solids(),
-                List.of(new LevelData.Spawn(180, 64, LevelData.EnemyKind.SENTINEL), base.enemies().getFirst())));
+            List.of(new LevelData.Spawn(180, 64, LevelData.EnemyKind.SENTINEL), base.enemies().getFirst()), java.util.Optional.empty()));
         Enemy enemy = world.enemies().getFirst();
         for (int tick = 0; tick < 150; tick++) {
             world.update(GameWorld.STEP, new PlayerInput(1, false, false, false, false, false, -1));
@@ -205,7 +205,7 @@ class BodyCollisionTest {
                 var enemies = kind.boss ? List.of(targetSpawn) : List.of(targetSpawn, base.enemies().getFirst());
                 GameWorld world = new GameWorld(new LevelData(base.width(), base.height(),
                         new LevelData.Point(playerX, 64), base.checkpoint(), base.bandages(), base.gate(),
-                        base.exit(), base.arena(), base.solids(), enemies));
+                    base.exit(), base.arena(), base.solids(), enemies, java.util.Optional.empty()));
                 Enemy target = world.enemies().stream().filter(e -> e.kind == kind).findFirst().orElseThrow();
                 double before = target.x();
                 target.stagger = 1; // Isolate body collision from autonomous enemy movement.

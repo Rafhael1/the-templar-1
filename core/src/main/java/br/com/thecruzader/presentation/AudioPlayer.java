@@ -14,10 +14,11 @@ public final class AudioPlayer {
 
     public AudioPlayer(GameAssets assets) {
         this.assets = assets;
-        themes = new Music[]{assets.menuMusic(), assets.ambience(), assets.bossMusic(), assets.victoryMusic()};
+        themes = new Music[]{assets.menuMusic(), assets.ambience(), assets.siegeAmbience(), assets.bossMusic(), assets.victoryMusic()};
         for (Music music : themes) music.setLooping(true);
         assets.menuMusic().setVolume(.48f);
         assets.ambience().setVolume(.38f);
+        assets.siegeAmbience().setVolume(.38f);
         assets.bossMusic().setVolume(.46f);
         assets.victoryMusic().setVolume(.48f);
         theme = assets.menuMusic();
@@ -42,7 +43,8 @@ public final class AudioPlayer {
         }
         if (events.contains(GameEvent.ARENA_START) || events.contains(GameEvent.BOSS_DEFEATED))
             for (String name : GameAssets.ENEMY_SOUNDS) assets.sound(name).stop();
-        if (events.contains(GameEvent.BOSS_DEFEATED)) selectTheme(assets.victoryMusic());
+        if (events.contains(GameEvent.BOSS_DEFEATED) || events.contains(GameEvent.VICTORY))
+            selectTheme(assets.victoryMusic());
         else if (events.contains(GameEvent.ARENA_START)) selectTheme(assets.bossMusic());
         if (muted) return;
         for (GameEvent event : events) {
@@ -52,7 +54,7 @@ public final class AudioPlayer {
                         case MACE_SWING -> "mace-swing";
                         case MACE_IMPACT -> "mace-impact";
                         case SPEAR_DRAW -> "spear-draw";
-                        case SPEAR_THRUST -> "spear-thrust";
+                        case SPEAR_THRUST, SPEAR_THROW -> "spear-thrust";
                         case OIL_PRIME -> "oil-prime";
                         case OIL_THROW -> "oil-throw";
                         case POT_SHATTER -> "pot-shatter";
@@ -63,7 +65,8 @@ public final class AudioPlayer {
                         case CAPTAIN_DRAW, CAVALRY_DRAW -> "spear-draw";
                         case CAVALRY_SHOT -> "spear-thrust";
                         case CAVALRY_CHARGE -> "mace-lift";
-                        case REINFORCEMENTS -> "chime";
+                        case REINFORCEMENTS, CARAVAN_EVACUATION, SIEGE_SUPPLIES, SIEGE_SORTIE, SIEGE_AGREEMENT ->
+                            "chime";
                         case HIT, BLOCK -> "hit";
                         case PARRY -> "chime";
                         case HURT -> "hurt";
@@ -74,7 +77,7 @@ public final class AudioPlayer {
             float volume = switch (event) {
                 case BOSS_DEFEATED -> .55f;
                 case CAPTAIN_SHOT -> .7f;
-                case PARRY, SPEAR_THRUST, POT_SHATTER -> .4f;
+                case PARRY, SPEAR_THRUST, SPEAR_THROW, POT_SHATTER -> .4f;
                 case MACE_IMPACT -> .5f;
                 case HURT -> .60f;
                 case MACE_LIFT, MACE_SWING, SPEAR_DRAW, OIL_PRIME, OIL_THROW -> .55f;
@@ -107,6 +110,7 @@ public final class AudioPlayer {
     }
 
     public void setPaused(boolean paused) {
+        if (this.paused == paused) return;
         this.paused = paused;
         for (String name : GameAssets.ENEMY_SOUNDS) {
             if (paused) assets.sound(name).pause();
@@ -119,8 +123,8 @@ public final class AudioPlayer {
         updatePlayback();
     }
 
-    public void endDeath() {
-        reset(assets.ambience());
+    public void startLevel(int levelNumber) {
+        reset(levelNumber >= 6 ? assets.siegeAmbience() : assets.ambience());
     }
 
     public void startMenu() {

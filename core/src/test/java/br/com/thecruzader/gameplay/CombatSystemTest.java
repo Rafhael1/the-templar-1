@@ -16,7 +16,7 @@ class CombatSystemTest {
             List.of(new Bounds(600, 232, 22, 30)), new Bounds(2950, 64, 40, 176),
             new Bounds(3010, 64, 110, 100), new Bounds(2200, 64, 750, 256),
             List.of(new Bounds(0, 0, 3200, 64)),
-            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)));
+            List.of(new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty());
     }
 
     private Enemy enemy(double x, LevelData.EnemyKind kind) {
@@ -34,7 +34,7 @@ class CombatSystemTest {
             new LevelData.Point(100, 64), new LevelData.Point(1400, 64),
             List.of(new Bounds(740, 232, 22, 30)), new Bounds(2950, 64, 40, 176),
             new Bounds(3010, 64, 110, 100), new Bounds(64, 64, 2886, 256), List.of(new Bounds(0, 0, 3200, 64)),
-            List.of(new LevelData.Spawn(620, 64, LevelData.EnemyKind.SENTINEL), new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN))));
+            List.of(new LevelData.Spawn(620, 64, LevelData.EnemyKind.SENTINEL), new LevelData.Spawn(2700, 64, LevelData.EnemyKind.GUARDIAN)), java.util.Optional.empty()));
     }
 
     private Enemy strike(double x, int facing) {

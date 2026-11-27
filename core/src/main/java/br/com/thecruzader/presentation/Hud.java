@@ -23,6 +23,7 @@ public final class Hud implements Disposable {
     private static final Color SHIELD_IDLE = Color.valueOf("66717a");
     private static final Color SPECIAL_SPENT = new Color(.4f, .43f, .48f, .3f);
 
+    private final ScenarioHud scenarioHud;
     private final Stage stage = new Stage(new FitViewport(960, 540));
     private final GameAssets assets;
     private final LevelDefinition definition;
@@ -219,6 +220,7 @@ public final class Hud implements Disposable {
         overlay.add(card).width(590);
         overlay.setVisible(false);
         stage.addActor(overlay);
+        scenarioHud = new ScenarioHud(assets, stage);
     }
 
     private Label conversationLine(Table card, int bottomPadding) {
@@ -268,6 +270,7 @@ public final class Hud implements Disposable {
         damageNotice.setText(player.damageNotice() > 0 && player.lastDamageCause() != null
             ? assets.texts.text("damage." + player.lastDamageCause().name()) : "");
         updateWorldIndicators(world);
+        scenarioHud.update(world);
         updateMessage(world, delta);
         updateOverlay(world, deathElapsed);
 
@@ -329,6 +332,13 @@ public final class Hud implements Disposable {
         String objectiveKey;
         if (world.bossReleaseActive()) {
             objectiveKey = "hud.angels";
+        } else if (world.siege().isPresent()) {
+            var siege = world.siege().orElseThrow();
+            objectiveKey = siege.passageOpen() ? definition.texts().exitObjective()
+                : siege.agreement() != null ? definition.texts().bossObjective()
+                : siege.ready() ? "siege.findDefender" : definition.texts().travelObjective();
+        } else if (world.crossing().isPresent() && world.insideArena()) {
+            objectiveKey = definition.texts().exitObjective();
         } else if (world.arenaLocked()) {
             objectiveKey = definition.texts().bossObjective();
         } else if (world.bossDefeated()) {
@@ -344,19 +354,20 @@ public final class Hud implements Disposable {
                 defense.inFormation(world.player()) ? "hud.campDefense" : "hud.campOutside", defense.secondsRemaining()));
             else objective.setText(assets.texts.text("hud.campRelief"));
         });
-        bossPanel.setVisible(world.arenaLocked() && world.boss().health() > 0);
-        bossHealth.setValue((float) world.boss().health() / world.boss().maxHealth());
-        if (world.boss().kind() == br.com.thecruzader.level.LevelData.EnemyKind.MOUNTED_COMMANDER) {
-            String action = switch (world.boss().state()) {
-                case RIDER_DRAW, RIDER_VOLLEY -> "hud.bossArrows";
-                case RIDER_CHARGE_WINDUP, RIDER_CHARGE -> "hud.bossCharge";
-                case RECOVER -> "hud.bossOpening";
-                default -> "hud.bossMoving";
-            };
-            bossAction.setText(assets.texts.text(action));
-            bossAction.setColor(world.boss().heavyAttack() ? Color.SALMON : GameAssets.GOLD);
+        bossPanel.setVisible(world.level().objective().isEmpty() && world.arenaLocked() && world.boss().health() > 0);
+        if (world.level().objective().isEmpty()) {
+            bossHealth.setValue((float) world.boss().health() / world.boss().maxHealth());
+            if (world.boss().kind() == br.com.thecruzader.level.LevelData.EnemyKind.MOUNTED_COMMANDER) {
+                String action = switch (world.boss().state()) {
+                    case RIDER_DRAW, RIDER_VOLLEY -> "hud.bossArrows";
+                    case RIDER_CHARGE_WINDUP, RIDER_CHARGE -> "hud.bossCharge";
+                    case RECOVER -> "hud.bossOpening";
+                    default -> "hud.bossMoving";
+                };
+                bossAction.setText(assets.texts.text(action));
+                bossAction.setColor(world.boss().heavyAttack() ? Color.SALMON : GameAssets.GOLD);
+            }
         }
-
         int count = world.collectedBandageCount();
         if (count != lastBandageCount) {
             lastBandageCount = count;
@@ -367,7 +378,8 @@ public final class Hud implements Disposable {
     private void updateMessage(GameWorld world, float delta) {
         if (!world.paused()) messageTime = Math.max(0, messageTime - delta);
         messagePanel.setVisible(messageTime > 0 && displayedConversation == null
-            && !world.paused() && world.state() == GameWorld.State.PLAYING);
+            && !world.paused() && world.state() == GameWorld.State.PLAYING
+            && !world.decisionPending());
         messagePanel.getColor().a = (float) Math.max(0, Math.min(1, messageTime / .6));
     }
 
@@ -379,7 +391,25 @@ public final class Hud implements Disposable {
         if (state == GameWorld.State.WON) {
             overlayTitle.setText(assets.texts.text(definition.texts().completionTitle()));
             String prompt = hasNextLevel ? "overlay.levelComplete.next" : "overlay.victory.restart";
-            overlayText.setText(assets.texts.text(definition.texts().completionText()) + "\n\n" + assets.texts.text(prompt));
+            String completion = assets.texts.text(definition.texts().completionText());
+            if (world.crossing().isPresent()) {
+                var crossing = world.crossing().orElseThrow();
+                String outcome = crossing.evacuated() > 0 ? "crossing.outcome.evacuated"
+                    : crossing.equipment() == 2 ? "crossing.outcome.people" : "crossing.outcome.equipment";
+                completion = assets.texts.text(outcome) + "\n\n"
+                    + assets.texts.format("crossing.result", crossing.wounded(), crossing.equipment())
+                    + "\n" + assets.texts.format("crossing.result.treated", crossing.treatedWounded(), crossing.wounded())
+                    + "\n" + assets.texts.format("crossing.reserves", (int) crossing.water(), (int) crossing.food());
+                if (crossing.evacuated() > 0)
+                    completion += "\n" + assets.texts.format("crossing.result.evacuated", crossing.evacuated());
+            }
+            if (world.siege().isPresent()) {
+                var siege = world.siege().orElseThrow();
+                completion += "\n\n" + assets.texts.text(siege.agreement()
+                    == br.com.thecruzader.gameplay.SiegeOfAntioch.Agreement.RATIONS ? "siege.result.rations" : "siege.result.watch")
+                    + "\n" + assets.texts.format("siege.result.troops", siege.remaining(), siege.departing(), siege.reserves());
+            }
+            overlayText.setText(completion + "\n\n" + assets.texts.text(prompt));
             return;
         }
 
@@ -389,6 +419,14 @@ public final class Hud implements Disposable {
         if (world.state() == GameWorld.State.DEAD && world.player().lastDamageCause() != null)
             details = assets.texts.text("damage." + world.player().lastDamageCause().name()) + "\n\n" + details;
         overlayText.setText(details);
+    }
+
+    public com.badlogic.gdx.InputProcessor inputProcessor() {
+        return stage;
+    }
+
+    public int takeChoice() {
+        return scenarioHud.takeChoice();
     }
 
     public void resize(int width, int height) {

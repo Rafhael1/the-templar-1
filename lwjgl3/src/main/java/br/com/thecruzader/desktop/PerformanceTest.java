@@ -56,7 +56,7 @@ final class PerformanceTest extends ApplicationAdapter {
             double y = level.solids().stream().filter(s -> s.x() <= x && s.right() >= x + LevelData.PLAYER_WIDTH)
                 .mapToDouble(br.com.thecruzader.level.Bounds::top).max().orElseThrow();
             worlds[i] = new GameWorld(new LevelData(level.width(), level.height(), new LevelData.Point(x, y),
-                level.checkpoint(), level.bandages(), level.gate(), level.exit(), level.arena(), level.solids(), level.enemies()));
+                level.checkpoint(), level.bandages(), level.gate(), level.exit(), level.arena(), level.solids(), level.enemies(), java.util.Optional.empty()));
         }
         hud = new Hud(assets, definition, false, worlds[0].player());
         profiler = new GLProfiler(Gdx.graphics);

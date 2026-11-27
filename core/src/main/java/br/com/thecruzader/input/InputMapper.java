@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.IntSet;
 public final class InputMapper extends InputAdapter {
     private final IntSet held = new IntSet();
     private int specialSlot = -1;
+    private int choice;
     private boolean interact;
     private boolean jump, attack, dodge, pause, restart, mute;
 
@@ -19,6 +20,8 @@ public final class InputMapper extends InputAdapter {
             case Input.Keys.Q -> specialSlot = 0;
             case Input.Keys.E -> specialSlot = 1;
             case Input.Keys.F -> interact = true;
+            case Input.Keys.NUM_1, Input.Keys.NUMPAD_1 -> choice = 1;
+            case Input.Keys.NUM_2, Input.Keys.NUMPAD_2 -> choice = 2;
             case Input.Keys.J, Input.Keys.Z -> attack = true;
             case Input.Keys.SHIFT_LEFT, Input.Keys.SHIFT_RIGHT, Input.Keys.K -> dodge = true;
             case Input.Keys.ESCAPE -> pause = true;
@@ -73,7 +76,14 @@ public final class InputMapper extends InputAdapter {
         return result;
     }
 
+    public int takeChoice() {
+        int result = choice;
+        choice = 0;
+        return result;
+    }
+
     public void clear() {
+        choice = 0;
         held.clear();
         specialSlot = -1;
         interact = false;

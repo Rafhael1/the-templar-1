@@ -9,6 +9,7 @@ import br.com.thecruzader.input.InputMapper;
 import br.com.thecruzader.level.LevelDefinition.Conversation;
 import br.com.thecruzader.presentation.*;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 
 import java.util.List;
@@ -43,8 +44,9 @@ public final class PlayScreen extends ScreenAdapter {
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(input);
-        audio.endDeath();
+        Gdx.input.setInputProcessor(world.level().objective().isPresent()
+            ? new InputMultiplexer(input, hud.inputProcessor()) : input);
+        audio.startLevel(game.journey().levelNumber());
     }
 
     @Override
@@ -62,7 +64,7 @@ public final class PlayScreen extends ScreenAdapter {
         if (input.takeRestart()) {
             if (world.state() == GameWorld.State.DEAD && renderer.deathElapsed() >= TemplarDeathAnimation.DURATION) {
                 world.respawn();
-                audio.endDeath();
+                audio.startLevel(game.journey().levelNumber());
                 input.clear();
                 accumulator = 0;
             } else if (world.state() == GameWorld.State.WON) {
@@ -70,8 +72,30 @@ public final class PlayScreen extends ScreenAdapter {
                 return;
             }
         }
-        if (input.takeInteract() && !world.paused() && world.state() == GameWorld.State.PLAYING
+        int choice = input.takeChoice();
+        int clickedChoice = hud.takeChoice();
+        if (choice == 0) choice = clickedChoice;
+        if (choice != 0 && !world.paused() && world.state() == GameWorld.State.PLAYING
+            && world.decisionPending()) {
+            world.chooseDecision(choice);
+            input.clear();
+            accumulator = 0;
+        }
+        boolean choosing = world.decisionPending();
+        audio.setPaused(world.paused() || openConversation != null || choosing);
+        boolean interact = input.takeInteract();
+        if (interact && choosing && !world.paused() && world.siege().isPresent()) {
+            world.leaveSiegeNegotiation();
+            choosing = false;
+            audio.setPaused(false);
+            input.clear();
+            delta = 0;
+        } else if (interact && !choosing && !world.paused() && world.state() == GameWorld.State.PLAYING
             && renderer.transitionOpacity() == 0) {
+            if (world.siege().isPresent() && world.negotiateSiege()) {
+                choosing = true;
+                audio.setPaused(true);
+            }
             Conversation next = openConversation == null ? nearbyConversation() : null;
             if (openConversation != next) {
                 if (openConversation != null && openConversation.required()) {
@@ -84,7 +108,7 @@ public final class PlayScreen extends ScreenAdapter {
                 delta = 0;
             }
         }
-        if (openConversation != null) {
+        if (openConversation != null || choosing) {
             accumulator = 0;
             input.consume();
         } else if (!world.paused() && world.state() == GameWorld.State.PLAYING && renderer.transitionOpacity() == 0) {
@@ -93,7 +117,7 @@ public final class PlayScreen extends ScreenAdapter {
                 boolean inside = world.insideArena();
                 world.update(GameWorld.STEP, input.consume());
                 accumulator -= GameWorld.STEP;
-                if (inside != world.insideArena()) {
+                if (inside != world.insideArena() || world.decisionPending()) {
                     accumulator = 0;
                     input.clear();
                     break;
@@ -106,17 +130,17 @@ public final class PlayScreen extends ScreenAdapter {
         List<GameEvent> events = world.drainEvents();
         if (events.contains(GameEvent.VICTORY)) game.saveVictory();
         audio.play(events);
-        announceEvents(events);
         int nextRegion = scenery.regionAt(world.player().x());
         if (!visitedRegions[nextRegion]) {
             visitedRegions[nextRegion] = true;
             hud.announce(level.definition().regions().get(nextRegion).announcementKey());
         }
-        hud.showConversation(nearbyConversation(), openConversation);
-        renderer.render(world, openConversation == null ? delta : 0,
-            world.paused() || world.state() != GameWorld.State.PLAYING || openConversation != null
+        announceEvents(events);
+        hud.showConversation(choosing ? null : nearbyConversation(), openConversation);
+        renderer.render(world, openConversation == null && !choosing ? delta : 0,
+            world.paused() || world.state() != GameWorld.State.PLAYING || openConversation != null || choosing
                 ? 1 : (float) (accumulator / GameWorld.STEP));
-        hud.render(world, openConversation == null ? delta : 0, audio.muted(), renderer.deathElapsed());
+        hud.render(world, openConversation == null && !choosing ? delta : 0, audio.muted(), renderer.deathElapsed());
     }
 
     private void announceEvents(List<GameEvent> events) {
@@ -124,7 +148,8 @@ public final class PlayScreen extends ScreenAdapter {
         var reward = definition.reward();
         for (GameEvent event : events) {
             switch (event) {
-                case CHECKPOINT -> hud.announce("notice.checkpoint");
+                case CHECKPOINT ->
+                    hud.announce(world.crossing().isPresent() ? "notice.crossingCheckpoint" : "notice.checkpoint");
                 case ARENA_START -> hud.announce(definition.texts().arenaNotice());
                 case BOSS_DEFEATED -> reward.ifPresent(ability -> hud.announceReward(ability, world.player()));
                 case GATES_OPEN -> {
@@ -134,6 +159,10 @@ public final class PlayScreen extends ScreenAdapter {
                 case REINFORCEMENTS -> {
                     if (!world.bossDefeated()) hud.announce("notice.reinforcements");
                 }
+                case SIEGE_SUPPLIES -> hud.announce("siege.supplies.secured");
+                case SIEGE_SORTIE -> hud.announce("siege.sortie");
+                case SIEGE_AGREEMENT -> hud.announce("siege.agreement");
+                case CARAVAN_EVACUATION -> hud.announce("crossing.evacuation");
                 case BANDAGE -> hud.announce("notice.bandage");
                 default -> {
                 }

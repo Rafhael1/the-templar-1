@@ -124,6 +124,8 @@ final class EnemyAttackRenderer {
 
     private static int phaseFrame(Enemy enemy) {
         return switch (enemy.state()) {
+            case SPEAR_THROW -> 5;
+            case SPEAR_REARM -> 11;
             case WINDUP -> Math.min(7, (int) (enemy.attackProgress() * 8));
             case ATTACK -> 8 + Math.min(7, (int) (enemy.attackProgress() * 8));
             case RECOVER -> 16 + Math.min(7, (int) (enemy.attackProgress() * 8));
@@ -173,6 +175,13 @@ final class EnemyAttackRenderer {
     }
 
     private void spear(Batch batch, Enemy e, double x, double y) {
+        if (e.state() == Enemy.State.SPEAR_REARM) return;
+        if (e.state() == Enemy.State.SPEAR_THROW) {
+            batch.setColor(Color.WHITE);
+            batch.draw(assets.spear, (float) (x + e.width() / 2) - 60, (float) y + 35,
+                60, 6, 112, 12, e.facing(), 1, 13 * e.facing());
+            return;
+        }
         double p = e.attackProgress();
         double extension = switch (e.state()) {
             case WINDUP -> ease(-28, -50, p);

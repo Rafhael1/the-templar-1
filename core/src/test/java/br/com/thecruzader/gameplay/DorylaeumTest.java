@@ -82,7 +82,7 @@ class DorylaeumTest {
         w.update(GameWorld.STEP, PlayerInput.NONE);
         assertEquals(GameWorld.State.WON, w.state());
         journey.continueAfterVictory();
-        assertEquals("exiles-road", journey.currentLevel().id());
+        assertEquals("anatolia", journey.currentLevel().id());
     }
 
     @Test

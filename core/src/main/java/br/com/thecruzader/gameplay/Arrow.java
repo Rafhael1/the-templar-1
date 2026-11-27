@@ -2,7 +2,7 @@ package br.com.thecruzader.gameplay;
 
 public final class Arrow {
     enum Kind {
-        ARCHER(360, 3), PLAYER(620, 1), CAPTAIN(940, 1), COMMANDER(300, 3);
+        ARCHER(360, 3), PLAYER(620, 1), CAPTAIN(940, 1), COMMANDER(300, 3), SPEAR(690, .8);
 
         final double speed, lifetime;
 
@@ -39,6 +39,10 @@ public final class Arrow {
 
     public boolean commanderShot() {
         return kind == Kind.COMMANDER;
+    }
+
+    public boolean spear() {
+        return kind == Kind.SPEAR;
     }
 
     public boolean heavy() {
